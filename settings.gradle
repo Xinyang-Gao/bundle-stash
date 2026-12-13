@@ -1,14 +1,15 @@
 pluginManagement {
     repositories {
+        // Loom 的实现 jar 与快照元数据只在这里，放在最前面避免插件门户先返回同名缺失结果
+        maven {
+            name = 'Architectury'
+            url = 'https://maven.architectury.dev/'
+        }
         gradlePluginPortal()
         mavenCentral()
         maven {
             name = 'Fabric'
             url = 'https://maven.fabricmc.net/'
-        }
-        maven {
-            name = 'Architectury'
-            url = 'https://maven.architectury.dev/'
         }
         maven {
             // architectury-loom 自身的构建依赖（mcinjector、DiffPatch 等）
@@ -26,9 +27,21 @@ pluginManagement {
         }
     }
     plugins {
-        // 插件版本在 settings 中统一声明；build.gradle 按节点用 apply plugin 选用变体
-        id 'dev.architectury.loom' version '1.17.493'
-        id 'dev.architectury.loom-no-remap' version '1.17.493'
+        // 插件版本在 settings 中统一声明；build.gradle 按节点用 apply plugin 选用变体。
+        // 1.17.493 是 2026-09 的构建，仓库上该插件标记已不可用；1.17-SNAPSHOT 随
+        // 2026-12 的 dev-1.17 分支更新，是 26.4 生态实际使用的 loom-no-remap 线。
+        id 'dev.architectury.loom' version '1.17-SNAPSHOT'
+        id 'dev.architectury.loom-no-remap' version '1.17-SNAPSHOT'
+    }
+    // 不依赖插件标记（*.gradle.plugin）解析，直接指向 Loom 实现 jar。
+    // 同一个 jar 由 java-gradle-plugin 生成全部插件 id 的描述符，因此
+    // apply plugin: 'dev.architectury.loom-no-remap' 仍然有效。
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id in ['dev.architectury.loom', 'dev.architectury.loom-no-remap']) {
+                useModule('dev.architectury:architectury-loom:' + requested.version)
+            }
+        }
     }
 }
 

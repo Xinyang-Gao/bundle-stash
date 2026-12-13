@@ -65,7 +65,7 @@ jobs:
       # （26.1/26.2/26.3/26.4 × fabric/neoforge），产物收集到
       # build/libs/<mod_version>+<mc>/bundle-stash-<loader>-<版本>.jar
       - name: Build
-        run: ./gradlew buildAndCollect
+        run: ./gradlew buildAndCollect --stacktrace
 
       # CHANGELOG.md 是全历史双语文件，只抽取当前版本章节作为发布说明；
       # 没找到对应章节时回退为整个文件

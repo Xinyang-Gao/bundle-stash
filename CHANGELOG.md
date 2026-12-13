@@ -28,6 +28,14 @@ All notable changes to this project are documented in this file.
   GitHub Releases are marked as prereleases, and Modrinth / CurseForge uploads use
   the `alpha` version type.
 
+**Fixed**
+
+- CI plugin resolution: `dev.architectury.loom.gradle.plugin:1.17.493` could no longer
+  be resolved on GitHub Actions. The Loom version is now `1.17-SNAPSHOT` (the 26.4-era
+  `dev-1.17` line), and `pluginManagement.resolutionStrategy.eachPlugin` maps both Loom
+  plugin ids straight to the `dev.architectury:architectury-loom` implementation jar,
+  bypassing the plugin marker entirely.
+
 ### 中文
 
 **新增**
@@ -49,6 +57,14 @@ All notable changes to this project are documented in this file.
   并新增 26.4 Fabric / NeoForge 两条发布项。
 - 本版为 **alpha 预发布**：jar 版本号带 `-alpha` 后缀，GitHub Release 标记为
   prerelease，Modrinth / CurseForge 上传使用 `alpha` 版本类型。
+
+**修复**
+
+- CI 插件解析：GitHub Actions 上已无法解析
+  `dev.architectury.loom.gradle.plugin:1.17.493`。Loom 版本改为 `1.17-SNAPSHOT`
+  （26.4 时期的 `dev-1.17` 线），并在 `pluginManagement.resolutionStrategy.eachPlugin`
+  中把两个 Loom 插件 id 直接映射到实现 jar `dev.architectury:architectury-loom`，
+  完全绕开插件标记。
 
 ## [1.0.1] - 2026-10-03
 
