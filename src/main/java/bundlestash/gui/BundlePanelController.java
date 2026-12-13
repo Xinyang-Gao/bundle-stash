@@ -52,6 +52,23 @@ public final class BundlePanelController {
     private boolean fingerprintValid;
     private boolean viewDirty = true;
 
+    /** 布局缓存：只有影响几何的输入变了才重建，避免每帧算翻译、量字宽、造几十个矩形。 */
+    private LayoutKey layoutKey;
+    private PanelLayout cachedLayout;
+    /** 分类名宽度缓存；字体对象在切换语言/资源包时会被替换，据此自动失效。 */
+    private Font tabsFont;
+    private int tabsSelected = Integer.MIN_VALUE;
+    private int tabsLabelWidth;
+    private boolean draggingScrollbar;
+
+    /**
+     * 决定 {@link PanelLayout} 结果的全部输入。record 的 equals 就是缓存键，
+     * 配置字段通过 {@code baseMetrics()} 进 metrics，合成书状态通过 side 进键，无需手动失效。
+     */
+    private record LayoutKey(Rect screen, int windowWidth, int windowHeight, PanelMetrics metrics,
+                             PanelLayout.Side side, PanelLayout.CategoryTabs tabs) {
+    }
+
     public BundlePanelController(Romanizer romanizer, BundleConfig config) {
         this.state = new PanelState(romanizer);
         this.config = config;
@@ -77,16 +94,35 @@ public final class BundlePanelController {
     // ------------------------------------------------------------ 布局
 
     private PanelLayout layoutFor(Rect screenRect) {
-        PanelMetrics metrics = baseMetrics().withRowsFitting(McAccess.windowHeight() - screenRect.y() - 4);
-        PanelLayout.Side side = preferredSide();
         int windowWidth = windowWidth();
+        int windowHeight = McAccess.windowHeight();
+        PanelMetrics metrics = baseMetrics().withRowsFitting(windowHeight - screenRect.y() - 4);
+        PanelLayout.Side side = preferredSide();
         PanelLayout.CategoryTabs tabs = categoryTabs();
-        PanelLayout layout = new PanelLayout(screenRect, side, metrics, windowWidth, tabs);
-        if (!layout.fitsHorizontally(windowWidth)) {
+        LayoutKey key = new LayoutKey(screenRect, windowWidth, windowHeight, metrics, side, tabs);
+        if (key.equals(layoutKey)) return cachedLayout;
+
+        PanelLayout.Side actualSide = side;
+        PanelLayout built = buildLayout(screenRect, actualSide, metrics, windowWidth, windowHeight, tabs);
+        if (!built.fitsHorizontally(windowWidth)) {
             // 界面靠边时会画到屏幕外，自动换到另一侧
-            layout = new PanelLayout(screenRect, opposite(side), metrics, windowWidth, tabs);
+            actualSide = opposite(side);
+            built = buildLayout(screenRect, actualSide, metrics, windowWidth, windowHeight, tabs);
         }
-        return layout;
+        // withRowsFitting 已经按窗口高度限行数；极端矮窗口下再退几行兜底
+        while (!built.fitsVertically(windowHeight) && metrics.rows() > 1) {
+            metrics = metrics.withRows(metrics.rows() - 1);
+            built = buildLayout(screenRect, actualSide, metrics, windowWidth, windowHeight, tabs);
+        }
+        cachedLayout = built;
+        layoutKey = key;
+        return built;
+    }
+
+    private static PanelLayout buildLayout(Rect screen, PanelLayout.Side side, PanelMetrics metrics,
+                                           int windowWidth, int windowHeight,
+                                           PanelLayout.CategoryTabs tabs) {
+        return new PanelLayout(screen, side, metrics, windowWidth, windowHeight, tabs);
     }
 
     /**
@@ -96,19 +132,26 @@ public final class BundlePanelController {
      */
     private PanelLayout.CategoryTabs categoryTabs() {
         Font font = Minecraft.getInstance().font;
-        int selected = -1;
-        for (int i = 0; i < CATEGORIES.size(); i++) {
-            if (CATEGORIES.get(i) == state.category()) {
-                selected = i;
-                break;
+        int selected = categoryIndexOf(state.category());
+        // 翻译解析 + 量字宽只在"选中项或字体"变化时做一次，不再每帧执行。
+        // Minecraft 切换语言/字体时会替换 font 对象，缓存随之失效。
+        if (font != tabsFont || selected != tabsSelected) {
+            tabsFont = font;
+            tabsSelected = selected;
+            tabsLabelWidth = 0;
+            if (selected >= 0 && font != null) {
+                String label = Component.translatable(CATEGORIES.get(selected).translationKey()).getString();
+                tabsLabelWidth = font.width(label);
             }
         }
-        int labelWidth = 0;
-        if (selected >= 0 && font != null) {
-            String label = Component.translatable(CATEGORIES.get(selected).translationKey()).getString();
-            labelWidth = font.width(label);
+        return new PanelLayout.CategoryTabs(CATEGORIES.size(), selected, tabsLabelWidth);
+    }
+
+    private static int categoryIndexOf(ItemCategory category) {
+        for (int i = 0; i < CATEGORIES.size(); i++) {
+            if (CATEGORIES.get(i) == category) return i;
         }
-        return new PanelLayout.CategoryTabs(CATEGORIES.size(), selected, labelWidth);
+        return -1;
     }
 
     /** 合成书打开时占用界面左侧，把面板让到右边去。 */
@@ -156,20 +199,9 @@ public final class BundlePanelController {
         long now = System.currentTimeMillis();
         if (now - lastModelUpdateMs >= MODEL_REFRESH_MS) {
             this.lastModelUpdateMs = now;
-            // 先用无分配的指纹问一句"背包动过吗"：没动就整份跳过快照重建与视图重算，
-            // 动了才采集（含空收纳袋：bundleCount() 才能如实反映"背包里有没有收纳袋"）
-            int fingerprint = McAccess.snapshotFingerprint();
-            if (!fingerprintValid || fingerprint != lastFingerprint) {
-                this.fingerprintValid = true;
-                this.lastFingerprint = fingerprint;
-                this.model = McAccess.collectBundles(true);
-                this.viewDirty = true;
-            }
+            refreshModelIfStale();
         }
-        if (viewDirty) {
-            this.view = state.computeView(model, McAccess::nameOf);
-            this.viewDirty = false;
-        }
+        recomputeViewIfDirty();
         this.layout = layoutFor(screenRect);
 
         McGraphics mcGraphics = new McGraphics(graphics);
@@ -183,13 +215,46 @@ public final class BundlePanelController {
         } else {
             searchField.setVisible(false);
             hoveredBundleSlot = -1;
+            draggingScrollbar = false;
         }
+        if (isModal()) draggingScrollbar = false;
 
         // 弹窗画在最上层，面板隐藏时也要能设置
         if (settingsPopup.isOpen()) {
             settingsPopup.layout(screenRect);
             settingsPopup.render(mcGraphics, config, mouseX, mouseY);
         }
+    }
+
+    /**
+     * 先用无分配的指纹问一句"背包动过吗"：没动就整份跳过快照重建与视图重算，
+     * 动了才采集（含空收纳袋：bundleCount() 才能如实反映"背包里有没有收纳袋"）。
+     */
+    private void refreshModelIfStale() {
+        int fingerprint = McAccess.snapshotFingerprint();
+        if (!fingerprintValid || fingerprint != lastFingerprint) {
+            this.fingerprintValid = true;
+            this.lastFingerprint = fingerprint;
+            this.model = McAccess.collectBundles(true);
+            this.viewDirty = true;
+        }
+    }
+
+    private void recomputeViewIfDirty() {
+        if (!viewDirty) return;
+        this.view = state.computeView(model, McAccess::nameOf);
+        this.viewDirty = false;
+    }
+
+    /**
+     * 交互前保证 model/view 是当下的，不受 100ms 渲染节流影响。
+     * <p>
+     * 点击事件发生在两帧之间：这期间玩家可能刚点过 vanilla 槽位，
+     * 若沿用旧快照里的 containerSlot / groupIndex，会把交互包发到错误的槽位。
+     */
+    private void ensureFreshModel() {
+        refreshModelIfStale();
+        recomputeViewIfDirty();
     }
 
     /** 面板本体（搜索框、网格、底部统计）以及面板上方的浮动物品补画。 */
@@ -255,6 +320,8 @@ public final class BundlePanelController {
 
         // 设置弹窗打开时按模态处理：点内部操作控件，点外部关闭，一律吞掉事件
         if (settingsPopup.isOpen()) {
+            // 模态期间不该继续往搜索框里打字
+            searchField.unfocus();
             settingsPopup.layout(screenRect);
             boolean leftClick = McAccess.isLeftClick(event);
             if (settingsPopup.bounds().contains(mouseX, mouseY)) {
@@ -280,7 +347,10 @@ public final class BundlePanelController {
         }
 
         if (config.toggleButton && layout.settingsButton().contains(mouseX, mouseY)) {
-            if (McAccess.isLeftClick(event)) settingsPopup.open();
+            if (McAccess.isLeftClick(event)) {
+                searchField.unfocus();
+                settingsPopup.open();
+            }
             return true;
         }
 
@@ -308,10 +378,24 @@ public final class BundlePanelController {
 
         searchField.unfocus();
 
+        // 滚动条优先于"放入手持物"：点轨道或拖滑块时不该顺手把鼠标上的物品塞进袋子
+        if (layout.scrollbar().contains(mouseX, mouseY)) {
+            if (McAccess.isLeftClick(event)) {
+                ensureFreshModel();
+                int rows = rowsOf(view.size(), layout.metrics().columns());
+                state.scrollTo(layout.scrollRowAt(mouseY, rows), rows, layout.metrics());
+                draggingScrollbar = true;
+            }
+            return true;
+        }
+
+        // 发动作前刷新快照：此处拿到的是"当下"的槽位号，而不是上一帧的
+        ensureFreshModel();
+
         if (carriedIsNotEmpty()) {
             // 面板内点击一律吞掉事件，避免 vanilla 把鼠标上的物品丢到地上。
             // 没有可用收纳袋时 depositCarried 是空操作，物品会留在鼠标上。
-            BundleActions.depositCarried(McAccess.collectBundles(true));
+            BundleActions.depositCarried(model);
             return true;
         }
 
@@ -324,7 +408,9 @@ public final class BundlePanelController {
         //?} else {
         /*boolean preferContainer = !(Minecraft.getInstance().screen instanceof InventoryScreen);
         *///?}
-        if (event.hasShiftDown()) {
+        // 右键与 Shift+左键同为"快速取出到空格子"；右键不再被静默吞掉
+        boolean quickTake = event.hasShiftDown() || McAccess.isRightClick(event);
+        if (quickTake) {
             if (!BundleActions.takeToSlot(model, entry, preferContainer)) {
                 BundleActions.takeToCursor(model, entry);
             }
@@ -336,8 +422,25 @@ public final class BundlePanelController {
 
     /** 侧栏区域内的抬起事件一律吞掉，避免 vanilla 把鼠标上的东西丢到地上。 */
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (settingsPopup.isOpen()) return true;
+        if (draggingScrollbar) {
+            draggingScrollbar = false;
+            return true;
+        }
+        if (isModal()) return true;
         return layout != null && panelActive() && layout.panel().contains(event.x(), event.y());
+    }
+
+    /** 设置弹窗是否按模态拦截输入；{@link BundleInput} 用它保证各类事件表现一致。 */
+    public boolean isModal() {
+        return settingsPopup.isOpen();
+    }
+
+    /** 滚动条拖拽；返回 true 表示这次拖拽已被侧栏消费。 */
+    public boolean mouseDragged(double mouseX, double mouseY) {
+        if (!draggingScrollbar || layout == null || !panelActive()) return false;
+        int rows = rowsOf(view.size(), layout.metrics().columns());
+        state.scrollTo(layout.scrollRowAt(mouseY, rows), rows, layout.metrics());
+        return true;
     }
 
     /**
@@ -352,17 +455,33 @@ public final class BundlePanelController {
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
-        if (layout == null || !panelActive()) return false;
+        if (layout == null || !panelActive() || scrollDelta == 0) return false;
+        // 大滚动量一次多行，触控板/高分辨率滚轮不再逐行爬
+        int steps = Math.max(1, Math.min(4, (int) Math.abs(scrollDelta)));
+        int delta = scrollDelta > 0 ? -steps : steps;
+
+        // 分类条上滚轮直接切换分类，省得把鼠标移回按钮
+        if (layout.categoryBar().contains(mouseX, mouseY)) {
+            int current = categoryIndexOf(state.category());
+            if (current >= 0) {
+                state.setCategory(CATEGORIES.get(Math.floorMod(current + delta, CATEGORIES.size())));
+                viewDirty = true;
+                BetterBundleMod.instance().saveConfig();
+            }
+            return true;
+        }
+
         if (!layout.isInsidePanel(mouseX, mouseY)) return false;
         int rows = rowsOf(view.size(), layout.metrics().columns());
-        state.scrollBy(scrollDelta > 0 ? -1 : 1, rows, layout.metrics());
+        state.scrollBy(delta, rows, layout.metrics());
         return true;
     }
 
     /** 空格 + 点击/拖拽：把槽位里的东西收进袋子。 */
     public boolean handleBulkInsert(Slot slot) {
         if (!panelActive()) return false;
-        return BundleActions.stashSlot(McAccess.collectBundles(true), slot);
+        ensureFreshModel();
+        return BundleActions.stashSlot(model, slot);
     }
 
     private boolean carriedIsNotEmpty() {

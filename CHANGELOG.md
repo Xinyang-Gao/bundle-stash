@@ -3,6 +3,53 @@
 本项目的所有重要变更都记录在此文件。
 All notable changes to this project are documented in this file.
 
+## [1.0.3-beta] - 2026-12-13
+
+### English
+
+**Optimized**
+
+- Layout work is cached by a key of every geometry input (screen rect, window size, metrics,
+  side, category tabs); cell rectangles are precomputed once, so rendering and hit-testing
+  allocate nothing per frame. Category-label width is measured only when the selection or the
+  `Font` object changes.
+- Model freshness is re-checked right before any action packet is sent, so a click between two
+  frames can no longer use a stale container slot id; the input path now reuses that snapshot
+  instead of collecting bundles a second time.
+- Category bar falls below the screen when there is no room above, and all panel / corner-button
+  positions are clamped to the window; a vertical-fit fallback reduces visible rows on short windows.
+- Scroll wheel moves multiple rows at once, the scrollbar track can be clicked and its thumb
+  dragged, and hovering the category bar while scrolling switches categories.
+- Right-click (or Shift+left-click) on a grid entry quick-takes it into a free slot; right-click
+  is no longer silently swallowed. The settings popup is now consistently modal for drag events
+  and unfocuses the search field while open.
+
+**Changed**
+
+- This release is a **beta** prerelease: jar versions carry the `-beta` suffix,
+  GitHub Releases are marked as prereleases, and Modrinth / CurseForge uploads use
+  the `beta` version type.
+
+### 中文
+
+**优化**
+
+- 布局按"影响几何的全部输入"（界面矩形、窗口尺寸、尺寸参数、侧别、分类条参数）缓存，
+  格子矩形构造时一次算好，渲染循环与命中检测不再逐帧分配对象；分类名的翻译与字宽只在
+  选中项或 `Font` 对象变化时重算。
+- 发交互包前重新校验模型指纹，避免两帧之间背包变动后沿用旧槽位号；输入路径复用这份
+  快照，不再重复采集一次收纳袋。
+- 分类条在界面上方放不下时改放下方，面板与角落按钮统一做窗口边界夹取，
+  极矮窗口下再自动减少可见行数。
+- 滚轮按幅度一次滚动多行；滚动条轨道可点击、滑块可拖拽；在分类条上滚轮可切换分类。
+- 右键（或 Shift+左键）点击格子 = 快速取出到空格子，右键不再被静默吞掉；
+  设置弹窗在拖拽事件上也保持模态，打开时搜索框自动失焦。
+
+**变更**
+
+- 本版为 **beta 预发布**：jar 版本号带 `-beta` 后缀，GitHub Release 标记为
+  prerelease，Modrinth / CurseForge 上传使用 `beta` 版本类型。
+
 ## [1.0.2-alpha] - 2026-12-13
 
 ### English

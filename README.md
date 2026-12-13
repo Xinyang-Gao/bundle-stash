@@ -5,13 +5,14 @@
 在容器界面（箱子、背包、熔炉……）侧边显示玩家背包里**所有收纳袋的内容**，
 带分类、搜索与一键存取的客户端模组，支持 **Fabric / NeoForge × Minecraft 26.1–26.4**。
 
-> 当前版本 `1.0.2-alpha` 为预发布：jar 版本号带 `-alpha`，GitHub Release 标记为
-> prerelease，Modrinth / CurseForge 上传使用 `alpha` 版本类型。
+> 当前版本 `1.0.3-beta` 为预发布：jar 版本号带 `-beta`，GitHub Release 标记为
+> prerelease，Modrinth / CurseForge 上传使用 `beta` 版本类型。
 
 - 分类浏览：全部 / 方块 / 植物 / 食物 / 工具与装备 / 矿物 / 杂物，依据物品标签与属性自动归类，版本更新不会让分类表过期
 - 搜索：物品名、注册 id、拼音（含首字母，pinyin4j 提供），按相关度排序
-- 一键存取：点击取出到鼠标、Shift+点击取出到空格子、点击面板把鼠标上的物品存入
+- 一键存取：左键取出到鼠标、Shift+左键或右键取出到空格子、点击面板把鼠标上的物品存入
 - 空格 + 点击/拖拽槽位：整堆收纳
+- 滚动：滚轮按幅度一次滚动多行；滚动条轨道可点击、滑块可拖拽；在顶部分类条上滚轮可切换分类
 - 悬停条目时在背包里高亮它所属的收纳袋
 - 面板可换边（合成书打开时自动让开）、可调行数列数、可整体隐藏
 - 界面视觉完全使用原版贴图与配色
@@ -67,7 +68,7 @@ NeoForge 侧 modId 为 `bundle_stash`（该加载器不允许连字符，`@Mod(d
 | 包 | 职责 |
 | --- | --- |
 | `bundlestash.core` | 纯逻辑：数据快照、布局几何、分类、搜索打分。**不 import 任何 Minecraft 类型** |
-| `bundlestash.gui` | 绘制与交互编排：控制器、渲染器、设置弹窗。只依赖 `core` 与绘制接口 |
+| `bundlestash.gui` | 绘制与交互编排：控制器（布局缓存/模型新鲜度）、渲染器、设置弹窗、动作与输入统一入口。只依赖 `core` 与绘制接口 |
 | `bundlestash.platform` | Minecraft 适配层：采集收纳袋快照、绘制原语、搜索框、发包 |
 | `bundlestash.mixin` | 容器界面/键盘事件的注入点与 accessor |
 | `bundlestash.config` | JSON 配置的读写与纠错 |
@@ -91,11 +92,18 @@ NeoForge 侧 modId 为 `bundle_stash`（该加载器不允许连字符，`@Mod(d
 - 元数据按加载器互斥打包：fabric 节点剔除 `META-INF/neoforge.mods.toml`，
   neoforge 节点剔除 `fabric.mod.json`（见 `build.gradle` 的 `processResources`）。
 
-性能上的两条约定（改动时请保持）：
+性能上的四条约定（改动时请保持）：
 
 1. 快照每 100ms 最多重建一次，且先过 `McAccess.snapshotFingerprint()`——背包没动就整份跳过；
+   真正要发交互包前会再校验一次指纹，避免两帧之间背包变动后用旧槽位号发包；
 2. 显示名只在真正参与搜索打分时才解析（`PanelState.computeView` 的 `nameOf` 参数），
-   快照里不保存，避免每 100ms 对每个条目跑一遍翻译。
+   快照里不保存，避免每 100ms 对每个条目跑一遍翻译；
+3. `PanelLayout` 按"影响几何的全部输入"缓存，配置/窗口/分类没变时渲染直接复用，
+   格子矩形在构造时一次算好，渲染循环与命中检测零分配；
+4. 分类名的翻译与字宽只在选中项或 `Font` 对象变化时重算（切换语言/资源包时字体对象会被替换，自动失效）。
+
+交互上的一条约定：设置弹窗是模态的，点击、拖拽、抬起、Esc 都先由它处理；
+打开时搜索框会失焦，避免打字打到已经看不见的输入框里。
 
 ## 更新日志
 

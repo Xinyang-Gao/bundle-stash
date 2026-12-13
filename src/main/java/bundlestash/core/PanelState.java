@@ -62,6 +62,11 @@ public final class PanelState {
         scrollRow = clamp(scrollRow + rows, totalRows, metrics);
     }
 
+    /** 滚动条点击/拖拽时直接跳到目标行，夹取规则与 {@link #scrollBy} 完全一致。 */
+    public void scrollTo(int row, int totalRows, PanelMetrics metrics) {
+        scrollRow = clamp(row, totalRows, metrics);
+    }
+
     public void clampScroll(int totalRows, PanelMetrics metrics) {
         scrollRow = clamp(scrollRow, totalRows, metrics);
     }

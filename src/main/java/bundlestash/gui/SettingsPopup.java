@@ -39,6 +39,8 @@ public final class SettingsPopup<S> {
     private Rect colsMinus = new Rect(0, 0, CONTROL, CONTROL);
     private Rect colsPlus = new Rect(0, 0, CONTROL, CONTROL);
     private int valueX;
+    /** 弹窗几何只在容器界面矩形变化时重算，避免打开期间每帧造 7 个 Rect。 */
+    private Rect lastScreen;
 
     public boolean isOpen() {
         return open;
@@ -62,6 +64,8 @@ public final class SettingsPopup<S> {
 
     /** 相对容器界面居中摆放，并算出各控件的矩形。 */
     public void layout(Rect screen) {
+        if (screen.equals(lastScreen)) return;
+        lastScreen = screen;
         int x = screen.x() + (screen.width() - WIDTH) / 2;
         int y = screen.y() + (screen.height() - HEIGHT) / 2;
         this.bounds = new Rect(x, y, WIDTH, HEIGHT);
@@ -96,20 +100,29 @@ public final class SettingsPopup<S> {
      * @return 是否点到了某个加减按钮（调用方据此决定是否保存配置）
      */
     public boolean handleClick(double mouseX, double mouseY, BundleConfig config) {
+        // 已经在边界上时返回 false：调用方就不会白写一次配置文件、也不会白白重算视图
         if (rowsMinus.contains(mouseX, mouseY)) {
-            config.rows = clamp(config.rows - 1, ROWS_MIN, ROWS_MAX);
+            int next = clamp(config.rows - 1, ROWS_MIN, ROWS_MAX);
+            if (next == config.rows) return false;
+            config.rows = next;
             return true;
         }
         if (rowsPlus.contains(mouseX, mouseY)) {
-            config.rows = clamp(config.rows + 1, ROWS_MIN, ROWS_MAX);
+            int next = clamp(config.rows + 1, ROWS_MIN, ROWS_MAX);
+            if (next == config.rows) return false;
+            config.rows = next;
             return true;
         }
         if (colsMinus.contains(mouseX, mouseY)) {
-            config.columns = clamp(config.columns - 1, COLS_MIN, COLS_MAX);
+            int next = clamp(config.columns - 1, COLS_MIN, COLS_MAX);
+            if (next == config.columns) return false;
+            config.columns = next;
             return true;
         }
         if (colsPlus.contains(mouseX, mouseY)) {
-            config.columns = clamp(config.columns + 1, COLS_MIN, COLS_MAX);
+            int next = clamp(config.columns + 1, COLS_MIN, COLS_MAX);
+            if (next == config.columns) return false;
+            config.columns = next;
             return true;
         }
         return false;

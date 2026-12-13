@@ -12,10 +12,13 @@ import java.util.List;
  * <p>
  * 结构上分三块，互相独立：
  * <ul>
- *   <li>{@link #categoryButtons()} —— 横向排在容器界面<b>上方</b>的分类按钮条</li>
+ *   <li>{@link #categoryButtons()} —— 横向排在容器界面上方（放不下时改为下方）的分类按钮条</li>
  *   <li>{@link #panel()} —— 贴在容器界面一侧的面板（搜索框 + 网格 + 底部统计）</li>
  *   <li>{@link #toggleButton()} / {@link #settingsButton()} —— 界面角落的开关与设置按钮</li>
  * </ul>
+ * <p>
+ * 构造时把格子矩形也一并算好，渲染与命中检测直接读表，不再逐格造对象。
+ * 分类条、角落按钮与面板都有窗口边界夹取，窄/矮窗口下不会画到屏幕外。
  */
 public final class PanelLayout {
 
@@ -36,6 +39,7 @@ public final class PanelLayout {
     private final List<Rect> categoryButtons;
     private final List<Rect> categoryIcons;
     private final List<Integer> categoryLabelStarts;
+    private final List<Rect> cells;
     private final Rect searchBar;
     private final Rect scrollbar;
     private final Rect grid;
@@ -58,13 +62,15 @@ public final class PanelLayout {
     }
 
     /**
-     * @param screen      容器屏幕的绘制区域
-     * @param side        面板位于屏幕哪一侧
-     * @param metrics     尺寸参数
-     * @param windowWidth 窗口宽度，用于保证分类条不会被挤出屏幕
-     * @param tabs        顶部分类条参数
+     * @param screen       容器屏幕的绘制区域
+     * @param side         面板位于屏幕哪一侧
+     * @param metrics      尺寸参数
+     * @param windowWidth  窗口宽度，用于保证分类条与角落按钮不会被挤出屏幕
+     * @param windowHeight 窗口高度，用于给分类条选择上下位置、检查面板是否越界
+     * @param tabs         顶部分类条参数
      */
-    public PanelLayout(Rect screen, Side side, PanelMetrics metrics, int windowWidth, CategoryTabs tabs) {
+    public PanelLayout(Rect screen, Side side, PanelMetrics metrics, int windowWidth, int windowHeight,
+                       CategoryTabs tabs) {
         this.metrics = metrics;
 
         int gridW = metrics.gridWidth();
@@ -86,8 +92,15 @@ public final class PanelLayout {
         // 相对界面横向居中，并保证整条完整落在窗口内
         int maxX = Math.max(2, windowWidth - totalWidth - 2);
         int barX = Math.max(2, Math.min(screen.x() + (screen.width() - totalWidth) / 2, maxX));
-        // 界面上方空间不足时贴到窗口顶部（此时可能与界面重叠，属于极端窄窗口的兜底）
-        int barY = Math.max(2, screen.y() - CATEGORY_BAR_GAP - CATEGORY_BUTTON_H);
+
+        // 优先放在界面上方；上方放不下就改放界面下方，两种情况都夹在窗口内，
+        // 不再像旧版那样"贴到窗口顶部并与界面重叠"
+        int barY = screen.y() - CATEGORY_BAR_GAP - CATEGORY_BUTTON_H;
+        if (barY < 2) {
+            int below = screen.bottom() + CATEGORY_BAR_GAP;
+            barY = Math.min(below, Math.max(2, windowHeight - CATEGORY_BUTTON_H - 2));
+        }
+        barY = Math.max(2, Math.min(barY, Math.max(2, windowHeight - CATEGORY_BUTTON_H - 2)));
 
         List<Rect> buttons = new ArrayList<>(count);
         List<Rect> icons = new ArrayList<>(count);
@@ -128,8 +141,21 @@ public final class PanelLayout {
         int buttonX = side == Side.LEFT
                 ? screen.right() + metrics.screenGap()
                 : Math.max(2, screen.x() - metrics.screenGap() - 20);
+        // 界面贴着窗口边缘时，把按钮整块拉回窗口内（20 宽 + 2 边距）
+        buttonX = Math.max(2, Math.min(buttonX, Math.max(2, windowWidth - 22)));
         this.toggleButton = new Rect(buttonX, screen.y() + 2, 20, 20);
         this.settingsButton = new Rect(buttonX, screen.y() + 24, 20, 20);
+
+        // 格子矩形一次算好：渲染循环与命中检测都直接读，不再每格/每次点击 new Rect
+        int step = metrics.cell() + metrics.gap();
+        List<Rect> cells = new ArrayList<>(metrics.rows() * metrics.columns());
+        for (int row = 0; row < metrics.rows(); row++) {
+            for (int col = 0; col < metrics.columns(); col++) {
+                cells.add(new Rect(grid.x() + col * step, grid.y() + row * step,
+                        metrics.cell(), metrics.cell()));
+            }
+        }
+        this.cells = List.copyOf(cells);
     }
 
     public Rect panel() { return panel; }
@@ -156,10 +182,14 @@ public final class PanelLayout {
         return index < 0 || index >= categoryLabelStarts.size() ? 0 : categoryLabelStarts.get(index);
     }
 
-    /** 某个格子（行、列）的矩形。 */
+    /** 某个格子（行、列）的矩形；正常范围直接读构造时算好的表，零分配。 */
     public Rect cellRect(int row, int col) {
-        int step = metrics.cell() + metrics.gap();
-        return new Rect(grid.x() + col * step, grid.y() + row * step, metrics.cell(), metrics.cell());
+        if (row < 0 || row >= metrics.rows() || col < 0 || col >= metrics.columns()) {
+            // 越界属于异常调用，保持返回非 null 的旧契约，就地算一次
+            int step = metrics.cell() + metrics.gap();
+            return new Rect(grid.x() + col * step, grid.y() + row * step, metrics.cell(), metrics.cell());
+        }
+        return cells.get(row * metrics.columns() + col);
     }
 
     /** 第 {@code flatIndex} 个格子（考虑滚动偏移后）在屏幕上的矩形。 */
@@ -180,7 +210,11 @@ public final class PanelLayout {
         int col = (int) ((mouseX - grid.x()) / step);
         int row = (int) ((mouseY - grid.y()) / step);
         if (col < 0 || col >= metrics.columns() || row < 0 || row >= metrics.rows()) return -1;
-        if (!cellRect(row, col).contains(mouseX, mouseY)) return -1;
+        // 等价于 cellRect(row, col).contains(...)，但不用为每次点击临时造矩形：
+        // 落点在格间距里时 dx/dy 会 >= cell，直接判为未命中
+        double dx = mouseX - grid.x() - col * step;
+        double dy = mouseY - grid.y() - row * step;
+        if (dx >= metrics.cell() || dy >= metrics.cell()) return -1;
         return (scrollRow + row) * metrics.columns() + col;
     }
 
@@ -213,8 +247,37 @@ public final class PanelLayout {
         return new Rect(scrollbar.x(), y, scrollbar.width(), thumb);
     }
 
-    /** 面板水平方向是否完整落在屏幕内（窗口过窄时应提示或收起）。 */
+    /** 面板水平方向是否完整落在屏幕内（窗口过窄时应换边）。 */
     public boolean fitsHorizontally(int windowWidth) {
         return panel.x() >= 0 && panel.right() <= windowWidth;
+    }
+
+    /** 面板竖直方向是否完整落在屏幕内（窗口过矮时应减少可见行数）。 */
+    public boolean fitsVertically(int windowHeight) {
+        return panel.y() >= 0 && panel.bottom() <= windowHeight;
+    }
+
+    /** 整条分类按钮的外接矩形，用于滚轮切分类等命中判断。 */
+    public Rect categoryBar() {
+        if (categoryButtons.isEmpty()) return new Rect(0, 0, 0, 0);
+        Rect first = categoryButtons.get(0);
+        Rect last = categoryButtons.get(categoryButtons.size() - 1);
+        return new Rect(first.x(), first.y(), last.right() - first.x(), CATEGORY_BUTTON_H);
+    }
+
+    /**
+     * 由鼠标在滚动条轨道上的 y 反推目标滚动行：让滑块中心跟随光标。
+     * <p>
+     * 与 {@link #scrollbarThumb(int, int)} 用同一套 trackHeight / thumb / maxScroll，
+     * 保证"画出来的滑块"和"点上去跳到的行"不会错位（拖拽时尤其明显）。
+     */
+    public int scrollRowAt(double mouseY, int totalRows) {
+        int maxScroll = Math.max(0, totalRows - metrics.rows());
+        if (maxScroll <= 0) return 0;
+        int trackHeight = scrollbar.height();
+        int thumb = Math.max(12, trackHeight * metrics.rows() / totalRows);
+        int travel = Math.max(1, trackHeight - thumb);
+        double ratio = (mouseY - scrollbar.y() - thumb / 2.0) / travel;
+        return Math.max(0, Math.min(maxScroll, (int) Math.round(ratio * maxScroll)));
     }
 }

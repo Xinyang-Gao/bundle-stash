@@ -4,13 +4,17 @@ import bundlestash.BetterBundleMod;
 import bundlestash.core.Rect;
 import bundlestash.mixin.accessor.AbstractContainerScreenAccess;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
 //? if >=26.4 {
 import net.minecraft.client.gui.components.inventory.SlotWidget;
 //?} else {
 /*// 26.3 及以下没有 SlotWidget，悬停槽位由 accessor 直接返回 Slot
+*///?}
+//? if >=26.3 {
+// 26.3 起 isKeyDown 不再需要窗口参数
+//?} else {
+/*import net.minecraft.client.Minecraft;
 *///?}
 
 /**
@@ -30,10 +34,11 @@ public final class BundleInput {
                                         boolean doubleClick) {
         BundlePanelController controller = BetterBundleMod.instance().controller();
 
+        // 弹窗是模态的：空格批量收纳不能绕过它，交给 controller 统一处理
         //? if >=26.3 {
-        if (InputConstants.isKeyDown(InputConstants.KEY_SPACE)) {
+        if (!controller.isModal() && InputConstants.isKeyDown(InputConstants.KEY_SPACE)) {
         //?} else {
-        /*if (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), InputConstants.KEY_SPACE)) {
+        /*if (!controller.isModal() && InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), InputConstants.KEY_SPACE)) {
         *///?}
             // 26.4 起界面里悬停的是 SlotWidget，交互层要的仍是它背后的容器 Slot
             //? if >=26.4 {
@@ -52,6 +57,11 @@ public final class BundleInput {
     }
 
     public static boolean onMouseDragged(AbstractContainerScreenAccess access, MouseButtonEvent event) {
+        BundlePanelController controller = BetterBundleMod.instance().controller();
+        // 弹窗打开时按模态吞掉，和 mouseClicked / mouseReleased 保持一致
+        if (controller.isModal()) return true;
+        // 拖滚动条优先于空格批量收纳，且不受空格是否按下影响
+        if (controller.mouseDragged(event.x(), event.y())) return true;
         //? if >=26.3 {
         if (!InputConstants.isKeyDown(InputConstants.KEY_SPACE)) return false;
         //?} else {
@@ -66,7 +76,7 @@ public final class BundleInput {
         if (slot == null || !slot.hasItem() || slot.index == lastDraggedSlot) return false;
 
         lastDraggedSlot = slot.index;
-        return BetterBundleMod.instance().controller().handleBulkInsert(slot);
+        return controller.handleBulkInsert(slot);
     }
 
     public static boolean onMouseReleased(MouseButtonEvent event) {
