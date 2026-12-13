@@ -1,11 +1,13 @@
 # Bundle Stash（探囊取物）
 
+**中文** · [English](README.en.md)
+
 ![模组图标](src/main/resources/assets/bundle-stash/icon.png)
 
 在容器界面（箱子、背包、熔炉……）侧边显示玩家背包里**所有收纳袋的内容**，
 带分类、搜索与一键存取的客户端模组，支持 **Fabric / NeoForge × Minecraft 26.1–26.4**。
 
-> 当前版本 `1.0.3-beta` 为预发布：jar 版本号带 `-beta`，GitHub Release 标记为
+> 当前版本 `1.0.4-beta` 为预发布：jar 版本号带 `-beta`，GitHub Release 标记为
 > prerelease，Modrinth / CurseForge 上传使用 `beta` 版本类型。
 
 - 分类浏览：全部 / 方块 / 植物 / 食物 / 工具与装备 / 矿物 / 杂物，依据物品标签与属性自动归类，版本更新不会让分类表过期
@@ -107,7 +109,7 @@ NeoForge 侧 modId 为 `bundle_stash`（该加载器不允许连字符，`@Mod(d
 
 ## 更新日志
 
-见 [CHANGELOG.md](CHANGELOG.md)（中英双语）。
+见 [CHANGELOG.md](CHANGELOG.md)（中英双语）。英文说明另见 [README.en.md](README.en.md)。
 
 ## 许可
 

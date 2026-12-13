@@ -2,7 +2,7 @@
 #   https://wiki.fabricmc.net/tutorial:publishing_mods_using_github_actions
 #   https://github.com/Kira-NT/mc-publish
 #
-# 触发：推送 v* 标签（如 v1.0.3-beta）后自动构建全部 8 个节点并以 beta 通道发布。
+# 触发：推送 v* 标签（如 v1.0.4-beta）后自动构建全部 8 个节点并以 beta 通道发布。
 # 发布通道：GitHub Release 标记 prerelease，Modrinth / CurseForge 的 version-type 为 beta。
 #
 # 发布结构：

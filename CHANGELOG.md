@@ -3,6 +3,32 @@
 本项目的所有重要变更都记录在此文件。
 All notable changes to this project are documented in this file.
 
+## [1.0.4-beta] - 2026-12-13
+
+### English
+
+**Added**
+
+- An English README (`README.en.md`) covering features, build matrix, configuration, code
+  structure, and porting conventions; the Chinese `README.md` links to it and vice versa.
+
+**Changed**
+
+- Version bumped to `1.0.4-beta`; the auto-publish channel stays on beta (GitHub prerelease
+  plus `version-type: beta` for all eight Modrinth / CurseForge steps).
+
+### 中文
+
+**新增**
+
+- 新增英文 README（`README.en.md`），覆盖功能、构建矩阵、配置、代码结构与多版本约定；
+  中文 `README.md` 与英文版互相添加语言切换链接。
+
+**变更**
+
+- 版本提升为 `1.0.4-beta`；自动发布通道保持 beta 口径（GitHub prerelease +
+  8 个 Modrinth / CurseForge 步骤的 `version-type: beta`）。
+
 ## [1.0.3-beta] - 2026-12-13
 
 ### English
