@@ -44,7 +44,7 @@ stonecutter {
     // 多版本 × 多加载器：项目名 <mc>-<loader>，预处理用的逻辑版本只取 <mc>
     create(getRootProject()) {
         // Reset active project 时回到的规范节点（与 stonecutter.active 保持一致）
-        vcsVersion = '26.3-fabric'
+        vcsVersion = '26.4-fabric'
         versions([
                 '26.1-fabric'  : '26.1',
                 '26.1-neoforge': '26.1',
@@ -52,6 +52,8 @@ stonecutter {
                 '26.2-neoforge': '26.2',
                 '26.3-fabric'  : '26.3',
                 '26.3-neoforge': '26.3',
+                '26.4-fabric'  : '26.4',
+                '26.4-neoforge': '26.4',
         ])
     }
 }

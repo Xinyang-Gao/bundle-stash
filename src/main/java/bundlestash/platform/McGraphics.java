@@ -5,7 +5,12 @@ import bundlestash.gui.PanelGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+// 26.4 起 GUI 渲染管线集中在 GuiPipeline，旧版用 RenderPipelines.GUI_TEXTURED
+//? if >=26.4 {
+import net.minecraft.client.gui.GuiPipeline;
+//?} else {
+/*import net.minecraft.client.renderer.RenderPipelines;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -26,8 +31,13 @@ public final class McGraphics implements PanelGraphics<ItemStack> {
     @Override
     public void sprite(String spriteId, Rect rect) {
         if (rect.width() <= 0 || rect.height() <= 0) return;
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.parse(spriteId),
+        //? if >=26.4 {
+        graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.parse(spriteId),
                 rect.x(), rect.y(), rect.width(), rect.height());
+        //?} else {
+        /*graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.parse(spriteId),
+                rect.x(), rect.y(), rect.width(), rect.height());
+        *///?}
     }
 
     @Override

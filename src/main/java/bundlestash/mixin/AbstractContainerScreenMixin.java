@@ -33,7 +33,20 @@ public abstract class AbstractContainerScreenMixin {
      * 注意：合成书类界面不会调用 {@code super.extractRenderState}，因此那边还有一份注入
      * （见 {@link AbstractRecipeBookScreenMixin}），两者不会重复执行。
      */
+    // 26.4 起 extractRenderState 只收 GuiGraphicsExtractor，鼠标坐标与 delta 由 extractor 自己提供
+    //? if >=26.4 {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void betterBundle$onRenderState(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        AbstractContainerScreenAccess access = (AbstractContainerScreenAccess) this;
+        Rect screenRect = BundleInput.screenRect(access);
+        BundlePanelController controller = BetterBundleMod.instance().controller();
+        BetterBundleMod.runGuarded("render", () -> {
+            controller.render(screenRect, graphics, graphics.mouseX(), graphics.mouseY(), 0f);
+            betterBundle$highlightSource(controller, graphics, access);
+        });
+    }
+    //?} else {
+    /*@Inject(method = "extractRenderState", at = @At("TAIL"))
     private void betterBundle$onRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
                                            float partialTick, CallbackInfo ci) {
         AbstractContainerScreenAccess access = (AbstractContainerScreenAccess) this;
@@ -44,6 +57,7 @@ public abstract class AbstractContainerScreenMixin {
             betterBundle$highlightSource(controller, graphics, access);
         });
     }
+    *///?}
 
     /** 悬停某个条目时，把它所在的收纳袋在背包里描出来。 */
     @Unique

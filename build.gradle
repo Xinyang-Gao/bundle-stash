@@ -8,7 +8,7 @@ if (project == rootProject) {
 }
 
 // ============ 当前节点上下文 ============
-def mcVersion = sc.current.version                                             // 26.1 / 26.2 / 26.3
+def mcVersion = sc.current.version                                             // 26.1 / 26.2 / 26.3 / 26.4
 def loader = sc.current.project.substring(sc.current.project.lastIndexOf('-') + 1) // fabric / neoforge
 def isFabric = loader == 'fabric'
 
@@ -83,6 +83,10 @@ processResources {
         // mods.toml 用 Maven 版本区间
         minecraft  : mcRange,
         neo_version: (findProperty('deps.neoforge') ?: '').toString(),
+        // 26.4 需要 Fabric Loader 0.20.1；26.1–26.3 沿用 0.19.5
+        loader_min : mcVersion == '26.4' ? '0.20.1' : '0.19.5',
+        // NeoForge 26.4 的图标字段为 iconFile，旧版为 logoFile
+        icon_key   : mcVersion == '26.4' ? 'iconFile' : 'logoFile',
     ]
     inputs.properties expandProps
 

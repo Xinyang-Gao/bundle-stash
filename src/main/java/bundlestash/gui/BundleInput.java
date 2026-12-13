@@ -7,6 +7,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
+//? if >=26.4 {
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+//?} else {
+/*// 26.3 及以下没有 SlotWidget，悬停槽位由 accessor 直接返回 Slot
+*///?}
 
 /**
  * 容器界面输入事件的统一处理入口。
@@ -30,9 +35,15 @@ public final class BundleInput {
         //?} else {
         /*if (InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), InputConstants.KEY_SPACE)) {
         *///?}
-            Slot hovered = access.bundlestash$hoveredSlot();
-            if (hovered != null && hovered.hasItem() && controller.handleBulkInsert(hovered)) {
-                lastDraggedSlot = hovered.index;
+            // 26.4 起界面里悬停的是 SlotWidget，交互层要的仍是它背后的容器 Slot
+            //? if >=26.4 {
+            SlotWidget hovered = access.bundlestash$hoveredSlot();
+            Slot slot = hovered == null ? null : hovered.slot();
+            //?} else {
+            /*Slot slot = access.bundlestash$hoveredSlot();
+            *///?}
+            if (slot != null && slot.hasItem() && controller.handleBulkInsert(slot)) {
+                lastDraggedSlot = slot.index;
                 return true;
             }
         }
@@ -46,11 +57,16 @@ public final class BundleInput {
         //?} else {
         /*if (!InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), InputConstants.KEY_SPACE)) return false;
         *///?}
-        Slot hovered = access.bundlestash$hoveredSlot();
-        if (hovered == null || !hovered.hasItem() || hovered.index == lastDraggedSlot) return false;
+        //? if >=26.4 {
+        SlotWidget hovered = access.bundlestash$hoveredSlot();
+        Slot slot = hovered == null ? null : hovered.slot();
+        //?} else {
+        /*Slot slot = access.bundlestash$hoveredSlot();
+        *///?}
+        if (slot == null || !slot.hasItem() || slot.index == lastDraggedSlot) return false;
 
-        lastDraggedSlot = hovered.index;
-        return BetterBundleMod.instance().controller().handleBulkInsert(hovered);
+        lastDraggedSlot = slot.index;
+        return BetterBundleMod.instance().controller().handleBulkInsert(slot);
     }
 
     public static boolean onMouseReleased(MouseButtonEvent event) {

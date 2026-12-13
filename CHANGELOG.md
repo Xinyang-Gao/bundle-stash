@@ -3,6 +3,53 @@
 本项目的所有重要变更都记录在此文件。
 All notable changes to this project are documented in this file.
 
+## [1.0.2-alpha] - 2026-12-13
+
+### English
+
+**Added**
+
+- Minecraft 26.4 support on both loaders (`26.4-fabric`, `26.4-neoforge`), bringing the
+  matrix to eight nodes. Fabric Loader is pinned to 0.20.1 for 26.4 and NeoForge to
+  `26.4.0.21-beta`; the Gradle wrapper moves to 9.8.0 (26.4 requires Gradle/JDK 25).
+- Stonecutter guards for 26.4 API drift: screen render entry points now take only a
+  `GuiGraphicsExtractor` (mouse coordinates come from `graphics.mouseX()/mouseY()`),
+  GUI render pipelines move to `GuiPipeline.TEXTURED`, widgets are drawn through
+  `EditBox#extractRenderState(graphics)`, container slots become `SlotWidget` reached via
+  `getHoveredSlot()`, and NeoForge metadata uses `iconFile` instead of `logoFile`.
+- `fabric.mod.json` now declares the per-node minimum Fabric Loader version, so 26.4
+  jars require 0.20.1 while 26.1–26.3 keep requiring 0.19.5.
+
+**Changed**
+
+- Active/canonical Stonecutter node is now `26.4-fabric`; publish workflow releases
+  eight jars including dedicated 26.4 Fabric / NeoForge entries.
+- This release is an **alpha** prerelease: jar versions carry the `-alpha` suffix,
+  GitHub Releases are marked as prereleases, and Modrinth / CurseForge uploads use
+  the `alpha` version type.
+
+### 中文
+
+**新增**
+
+- 两个加载器均支持 Minecraft 26.4（`26.4-fabric`、`26.4-neoforge`），矩阵扩展到 8 个节点。
+  26.4 的 Fabric Loader 固定为 0.20.1、NeoForge 为 `26.4.0.21-beta`；
+  Gradle wrapper 升到 9.8.0（26.4 要求 Gradle 与 JDK 25）。
+- 用 Stonecutter 分支处理 26.4 的 API 漂移：界面绘制入口只收
+  `GuiGraphicsExtractor`（鼠标坐标改从 `graphics.mouseX()/mouseY()` 取），
+  GUI 渲染管线迁到 `GuiPipeline.TEXTURED`，控件绘制改用
+  `EditBox#extractRenderState(graphics)`，容器槽位变为由 `getHoveredSlot()` 取得的
+  `SlotWidget`，NeoForge 元数据图标字段由 `logoFile` 改为 `iconFile`。
+- `fabric.mod.json` 改为按节点声明 Fabric Loader 最低版本：26.4 要求 0.20.1，
+  26.1–26.3 仍要求 0.19.5。
+
+**变更**
+
+- Stonecutter 当前/规范节点改为 `26.4-fabric`；发布流程改为发布 8 个 jar，
+  并新增 26.4 Fabric / NeoForge 两条发布项。
+- 本版为 **alpha 预发布**：jar 版本号带 `-alpha` 后缀，GitHub Release 标记为
+  prerelease，Modrinth / CurseForge 上传使用 `alpha` 版本类型。
+
 ## [1.0.1] - 2026-10-03
 
 ### English

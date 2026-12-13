@@ -10,7 +10,7 @@ plugins {
 
 // 设置当前活跃节点（决定根目录 src/ 的预处理状态；可由 stonecutterSwitchTo... 任务切换）。
 // 切换会改写下一行，不要以其他方式编辑。
-stonecutter.active '26.3-fabric'
+stonecutter.active '26.4-fabric'
 
 // 全矩阵收集：./gradlew buildAndCollect —— 构建全部节点并把 jar 汇总到根 build/libs/<版本>/
 tasks.register('buildAndCollect') {

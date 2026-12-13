@@ -31,7 +31,7 @@
     }
   ],
   "depends": {
-    "fabricloader": ">=0.19.5",
+    "fabricloader": ">=${loader_min}",
     "minecraft": "${mc_compat}",
     "java": ">=25"
   }

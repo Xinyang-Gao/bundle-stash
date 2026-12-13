@@ -22,7 +22,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractRecipeBookScreen.class)
 public abstract class AbstractRecipeBookScreenMixin {
 
+    // 26.4 起 extractRenderState 只收 GuiGraphicsExtractor，鼠标坐标与 delta 由 extractor 自己提供
+    //? if >=26.4 {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void betterBundle$onRenderState(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        AbstractContainerScreenAccess access = (AbstractContainerScreenAccess) this;
+        Rect screenRect = BundleInput.screenRect(access);
+        BundlePanelController controller = BetterBundleMod.instance().controller();
+        BetterBundleMod.runGuarded("recipe-render", () ->
+                controller.render(screenRect, graphics, graphics.mouseX(), graphics.mouseY(), 0f));
+    }
+    //?} else {
+    /*@Inject(method = "extractRenderState", at = @At("TAIL"))
     private void betterBundle$onRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
                                            float partialTick, CallbackInfo ci) {
         AbstractContainerScreenAccess access = (AbstractContainerScreenAccess) this;
@@ -31,6 +42,7 @@ public abstract class AbstractRecipeBookScreenMixin {
         BetterBundleMod.runGuarded("recipe-render", () ->
                 controller.render(screenRect, graphics, mouseX, mouseY, partialTick));
     }
+    *///?}
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void betterBundle$onMouseClicked(MouseButtonEvent event, boolean doubleClick,

@@ -316,7 +316,7 @@ public final class McAccess {
      * 鼠标键编号。
      * <p>
      * 26.3 起鼠标事件改用 SDL 编号：1 = 左键、2 = 中键、3 = 右键——vanilla 自己也是按这套判断的
-     * （见 26.3 的 {@code AbstractContainerScreen#getContainerClickButton}）。
+     * （见 26.3 的 {@code AbstractContainerScreen#getContainerClickButton}）；26.4 沿用 SDL3 编号。
      * 26.1 / 26.2 则沿用 GLFW 编号：0 = 左键、1 = 右键、2 = 中键，
      * vanilla 把 {@code button()} 原样作为容器点击的键位传下去。
      * <p>

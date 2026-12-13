@@ -85,7 +85,13 @@ public final class SearchField {
     public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         EditBox box = ensure();
         if (box == null || !box.isVisible()) return;
-        box.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+        // 26.4 起鼠标坐标与 delta 由 extractor 提供，控件绘制的公共入口是单参数
+        // extractRenderState(GuiGraphicsExtractor)；extractWidgetRenderState 改为单参数 protected
+        //? if >=26.4 {
+        box.extractRenderState(graphics);
+        //?} else {
+        /*box.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+        *///?}
     }
 
     // ------------------------------------------------------------ 输入
