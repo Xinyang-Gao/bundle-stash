@@ -30,6 +30,15 @@ All notable changes to this project are documented in this file.
   GitHub Releases are marked as prereleases, and Modrinth / CurseForge uploads use
   the `beta` version type.
 
+**Fixed**
+
+- `pluginManagement.resolutionStrategy.eachPlugin` used `requested.version`, which is
+  `null` when the version comes from `pluginManagement.plugins`; CI resolved the Loom
+  artifact as `dev.architectury:architectury-loom:null`. A `loomVersion` constant inside
+  the `pluginManagement` block now supplies the version to both the plugin declarations
+  and `useModule`. Verified with a local Gradle 9.8.0 run that the resolved coordinate is
+  `dev.architectury:architectury-loom:1.17-SNAPSHOT`.
+
 ### 中文
 
 **优化**
@@ -49,6 +58,14 @@ All notable changes to this project are documented in this file.
 
 - 本版为 **beta 预发布**：jar 版本号带 `-beta` 后缀，GitHub Release 标记为
   prerelease，Modrinth / CurseForge 上传使用 `beta` 版本类型。
+
+**修复**
+
+- `pluginManagement.resolutionStrategy.eachPlugin` 原先使用 `requested.version`，
+  但版本由 `pluginManagement.plugins` 集中声明时该值为 `null`，CI 上把 Loom 制品解析成
+  `dev.architectury:architectury-loom:null`。现在由 `pluginManagement` 块内的
+  `loomVersion` 常量同时供给插件声明与 `useModule`；已用本地 Gradle 9.8.0 实测，
+  解析坐标为 `dev.architectury:architectury-loom:1.17-SNAPSHOT`。
 
 ## [1.0.2-alpha] - 2026-12-13
 

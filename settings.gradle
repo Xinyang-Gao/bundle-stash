@@ -1,4 +1,11 @@
 pluginManagement {
+    // Loom 版本集中定义：plugins 与 resolutionStrategy 必须同步。
+    // 注意：版本来自 settings 的 pluginManagement.plugins 时，eachPlugin 里拿到的
+    // requested.version 仍是 null（Gradle 先跑 resolutionStrategy、后注入该版本），
+    // 因此 useModule 的模块坐标必须自带版本，不能拼 requested.version。
+    // pluginManagement {} 必须是脚本第一条语句，所以常量只能放在块内。
+    def loomVersion = '1.17-SNAPSHOT'
+
     repositories {
         // Loom 的实现 jar 与快照元数据只在这里，放在最前面避免插件门户先返回同名缺失结果
         maven {
@@ -30,8 +37,8 @@ pluginManagement {
         // 插件版本在 settings 中统一声明；build.gradle 按节点用 apply plugin 选用变体。
         // 1.17.493 是 2026-09 的构建，仓库上该插件标记已不可用；1.17-SNAPSHOT 随
         // 2026-12 的 dev-1.17 分支更新，是 26.4 生态实际使用的 loom-no-remap 线。
-        id 'dev.architectury.loom' version '1.17-SNAPSHOT'
-        id 'dev.architectury.loom-no-remap' version '1.17-SNAPSHOT'
+        id 'dev.architectury.loom' version loomVersion
+        id 'dev.architectury.loom-no-remap' version loomVersion
     }
     // 不依赖插件标记（*.gradle.plugin）解析，直接指向 Loom 实现 jar。
     // 同一个 jar 由 java-gradle-plugin 生成全部插件 id 的描述符，因此
@@ -39,7 +46,7 @@ pluginManagement {
     resolutionStrategy {
         eachPlugin {
             if (requested.id.id in ['dev.architectury.loom', 'dev.architectury.loom-no-remap']) {
-                useModule('dev.architectury:architectury-loom:' + requested.version)
+                useModule('dev.architectury:architectury-loom:' + loomVersion)
             }
         }
     }
