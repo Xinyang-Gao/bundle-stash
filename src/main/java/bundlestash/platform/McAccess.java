@@ -5,8 +5,18 @@ import bundlestash.core.BundleGroup;
 import bundlestash.core.BundleModel;
 import bundlestash.core.BundleWeights;
 import bundlestash.core.ItemTraits;
+import bundlestash.mixin.accessor.AbstractContainerScreenAccess;
+import bundlestash.mixin.accessor.AbstractRecipeBookScreenAccess;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+//? if >=26.4 {
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+//?} else {
+/*// 26.3 及以下 getHoveredSlot() 直接返回 Slot
+*///?}
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
@@ -85,6 +95,33 @@ public final class McAccess {
     /** 窗口（GUI 缩放后）高度，用于限制面板行数。 */
     public static int windowHeight() {
         return client().getWindow().getGuiScaledHeight();
+    }
+
+    /** 窗口（GUI 缩放后）宽度，用于夹取面板与角落按钮。 */
+    public static int windowWidth() {
+        return client().getWindow().getGuiScaledWidth();
+    }
+
+    /** 当前打开的界面；26.2 起由 {@code Minecraft#gui} 持有。 */
+    //? if >=26.2 {
+    public static Screen currentScreen() {
+        return client().gui.screen();
+    }
+    //?} else {
+    /*public static Screen currentScreen() {
+        return client().screen;
+    }
+    *///?}
+
+    /** 当前是否为玩家背包界面（决定快速取出优先放进容器还是背包）。 */
+    public static boolean isInventoryScreen() {
+        return currentScreen() instanceof InventoryScreen;
+    }
+
+    /** 合成书是否可见（可见时侧栏需要让出界面左侧）。 */
+    public static boolean isRecipeBookOpen() {
+        return currentScreen() instanceof AbstractRecipeBookScreenAccess access
+                && access.bundlestash$recipeBookComponent().isVisible();
     }
 
     // ------------------------------------------------------------ 收纳袋识别
@@ -339,6 +376,32 @@ public final class McAccess {
     public static boolean isRightClick(MouseButtonEvent event) {
         return event.button() == MOUSE_RIGHT;
     }
+
+    /** 空格键是否按下（用于空格 + 点击/拖拽的整堆收纳）。 */
+    //? if >=26.3 {
+    public static boolean isSpaceDown() {
+        return InputConstants.isKeyDown(InputConstants.KEY_SPACE);
+    }
+    //?} else {
+    /*public static boolean isSpaceDown() {
+        return InputConstants.isKeyDown(client().getWindow(), InputConstants.KEY_SPACE);
+    }
+    *///?}
+
+    /**
+     * 容器界面当前悬停的槽位。26.4 起槽位成为普通控件，需经 {@code SlotWidget#slot()} 取回；
+     * 26.3 及以下 accessor 直接返回 {@link Slot}。
+     */
+    //? if >=26.4 {
+    public static Slot hoveredMenuSlot(AbstractContainerScreenAccess access) {
+        SlotWidget hovered = access.bundlestash$hoveredSlot();
+        return hovered == null ? null : hovered.slot();
+    }
+    //?} else {
+    /*public static Slot hoveredMenuSlot(AbstractContainerScreenAccess access) {
+        return access.bundlestash$hoveredSlot();
+    }
+    *///?}
 
     // ------------------------------------------------------------ 目标槽位
 

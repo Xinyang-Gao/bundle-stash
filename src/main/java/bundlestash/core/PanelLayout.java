@@ -18,20 +18,26 @@ import java.util.List;
  * </ul>
  * <p>
  * 构造时把格子矩形也一并算好，渲染与命中检测直接读表，不再逐格造对象。
- * 分类条、角落按钮与面板都有窗口边界夹取，窄/矮窗口下不会画到屏幕外。
+ * 分类条、角落按钮与面板都有窗口边界夹取；窄窗口下分类条会自动压缩图标间距并隐藏
+ * 选中分类的文字，矮窗口下分类条改放下方并避开面板，不会画到窗口外或与面板重叠。
  */
 public final class PanelLayout {
 
-    /** 分类按钮里小图标的边长。 */
+    /** 分类按钮里小图标的常规边长。 */
     public static final int CATEGORY_ICON = 16;
     /** 分类按钮高度（= 原版按钮贴图 {@code widget/button} 的原生高度 20，图标上下各留 2px）。 */
     public static final int CATEGORY_BUTTON_H = 20;
     /** 分类按钮内部的水平留白。 */
     public static final int CATEGORY_PAD = 3;
-    /** 分类按钮之间的间距。 */
+    /** 分类按钮之间的常规间距。 */
     public static final int CATEGORY_GAP = 2;
-    /** 分类条与容器界面上边缘的间距。 */
+    /** 分类条与容器界面/面板边缘的间距。 */
     public static final int CATEGORY_BAR_GAP = 4;
+    /** 窗口边缘安全边距。 */
+    public static final int WINDOW_MARGIN = 2;
+    /** 角落开关/设置按钮的边长与纵向间距。 */
+    private static final int CORNER_BUTTON = 20;
+    private static final int CORNER_GAP = 2;
 
     private final PanelMetrics metrics;
 
@@ -76,31 +82,82 @@ public final class PanelLayout {
         int gridW = metrics.gridWidth();
         int gridH = metrics.gridHeight();
         int searchBlock = metrics.searchHeight() > 0 ? metrics.searchHeight() + metrics.gap() : 0;
+        int contentTop = metrics.padding() + searchBlock;
+        int panelWidth = metrics.padding() * 2 + metrics.scrollbarWidth() + metrics.gap() + gridW;
+        int panelHeight = contentTop + gridH + metrics.gap() + metrics.footerHeight() + metrics.padding();
 
-        // ---------------------------------------------------------- 顶部横向分类条
+        // ---------------------------------------------------------- 侧栏面板
+        int rawPanelX = side == Side.LEFT
+                ? screen.x() - metrics.screenGap() - panelWidth
+                : screen.right() + metrics.screenGap();
+        int panelX = clamp(rawPanelX, WINDOW_MARGIN, Math.max(WINDOW_MARGIN, windowWidth - panelWidth - WINDOW_MARGIN));
+        int panelY = clamp(screen.y(), WINDOW_MARGIN, Math.max(WINDOW_MARGIN, windowHeight - panelHeight - WINDOW_MARGIN));
+        this.panel = new Rect(panelX, panelY, panelWidth, panelHeight);
+
+        int contentX = panelX + metrics.padding();
+        int contentWidth = panelWidth - metrics.padding() * 2;
+        this.searchBar = new Rect(contentX, panelY + metrics.padding(), contentWidth, metrics.searchHeight());
+
+        int contentY = panelY + contentTop;
+        this.scrollbar = new Rect(contentX, contentY, metrics.scrollbarWidth(), gridH);
+        this.grid = new Rect(contentX + metrics.scrollbarWidth() + metrics.gap(), contentY, gridW, gridH);
+        this.footer = new Rect(grid.x(), panelY + contentTop + gridH + metrics.gap(),
+                gridW, metrics.footerHeight());
+
+        // ---------------------------------------------------------- 顶部分类条
         int count = Math.max(0, tabs.count());
+        int maxBarWidth = Math.max(0, windowWidth - WINDOW_MARGIN * 2);
+        int iconSize = CATEGORY_ICON;
+        int pad = CATEGORY_PAD;
+        int barGap = CATEGORY_GAP;
+        int baseWidth = count * (pad * 2 + iconSize) + Math.max(0, count - 1) * barGap;
+        if (baseWidth > maxBarWidth) {
+            // 窄窗口：先去掉按钮间距，再缩小图标，最后才裁掉选中分类的文字
+            barGap = 0;
+            baseWidth = count * (pad * 2 + iconSize);
+        }
+        if (baseWidth > maxBarWidth && count > 0) {
+            pad = 1;
+            iconSize = Math.max(0, (maxBarWidth - count * pad * 2) / count);
+            baseWidth = count * (pad * 2 + iconSize);
+        }
+
+        int selected = count > 0 ? tabs.selectedIndex() : -1;
+        int labelWidth = selected >= 0 && selected < count
+                ? clamp(tabs.selectedLabelWidth(), 0, Math.max(0, maxBarWidth - baseWidth - pad))
+                : 0;
         int[] widths = new int[count];
         int totalWidth = 0;
         for (int i = 0; i < count; i++) {
-            // 选中的按钮多出一段分类名，其余按钮只显示小图标
-            int label = i == tabs.selectedIndex() ? Math.max(0, tabs.selectedLabelWidth()) : 0;
-            widths[i] = CATEGORY_PAD + CATEGORY_ICON + CATEGORY_PAD + (label > 0 ? CATEGORY_PAD + label : 0);
+            int label = i == selected ? labelWidth : 0;
+            widths[i] = pad + iconSize + pad + (label > 0 ? pad + label : 0);
             totalWidth += widths[i];
         }
-        totalWidth += Math.max(0, count - 1) * CATEGORY_GAP;
+        totalWidth += Math.max(0, count - 1) * barGap;
 
-        // 相对界面横向居中，并保证整条完整落在窗口内
-        int maxX = Math.max(2, windowWidth - totalWidth - 2);
-        int barX = Math.max(2, Math.min(screen.x() + (screen.width() - totalWidth) / 2, maxX));
+        int barX = clamp(screen.x() + (screen.width() - totalWidth) / 2,
+                WINDOW_MARGIN, Math.max(WINDOW_MARGIN, windowWidth - totalWidth - WINDOW_MARGIN));
 
-        // 优先放在界面上方；上方放不下就改放界面下方，两种情况都夹在窗口内，
-        // 不再像旧版那样"贴到窗口顶部并与界面重叠"
-        int barY = screen.y() - CATEGORY_BAR_GAP - CATEGORY_BUTTON_H;
-        if (barY < 2) {
-            int below = screen.bottom() + CATEGORY_BAR_GAP;
-            barY = Math.min(below, Math.max(2, windowHeight - CATEGORY_BUTTON_H - 2));
+        // 优先放在界面与面板上方；放不下改放下方；两者都放不下时夹在窗口内并避开面板
+        int above = Math.min(screen.y(), panel.y()) - CATEGORY_BAR_GAP - CATEGORY_BUTTON_H;
+        int below = Math.max(screen.bottom(), panel.bottom()) + CATEGORY_BAR_GAP;
+        int barY;
+        if (above >= WINDOW_MARGIN) {
+            barY = above;
+        } else if (below + CATEGORY_BUTTON_H <= windowHeight - WINDOW_MARGIN) {
+            barY = below;
+        } else {
+            barY = clamp(above, WINDOW_MARGIN, Math.max(WINDOW_MARGIN, windowHeight - CATEGORY_BUTTON_H - WINDOW_MARGIN));
         }
-        barY = Math.max(2, Math.min(barY, Math.max(2, windowHeight - CATEGORY_BUTTON_H - 2)));
+        if (new Rect(barX, barY, totalWidth, CATEGORY_BUTTON_H).intersects(panel)) {
+            int panelAbove = panel.y() - CATEGORY_BAR_GAP - CATEGORY_BUTTON_H;
+            int panelBelow = panel.bottom() + CATEGORY_BAR_GAP;
+            if (panelAbove >= WINDOW_MARGIN) {
+                barY = panelAbove;
+            } else if (panelBelow + CATEGORY_BUTTON_H <= windowHeight - WINDOW_MARGIN) {
+                barY = panelBelow;
+            }
+        }
 
         List<Rect> buttons = new ArrayList<>(count);
         List<Rect> icons = new ArrayList<>(count);
@@ -108,43 +165,27 @@ public final class PanelLayout {
         int cursor = barX;
         for (int i = 0; i < count; i++) {
             buttons.add(new Rect(cursor, barY, widths[i], CATEGORY_BUTTON_H));
-            icons.add(new Rect(cursor + CATEGORY_PAD,
-                    barY + (CATEGORY_BUTTON_H - CATEGORY_ICON) / 2, CATEGORY_ICON, CATEGORY_ICON));
-            labelStarts.add(cursor + CATEGORY_PAD + CATEGORY_ICON + CATEGORY_PAD);
-            cursor += widths[i] + CATEGORY_GAP;
+            icons.add(new Rect(cursor + pad,
+                    barY + (CATEGORY_BUTTON_H - iconSize) / 2, iconSize, iconSize));
+            labelStarts.add(cursor + pad + iconSize + pad);
+            cursor += widths[i] + barGap;
         }
         this.categoryButtons = List.copyOf(buttons);
         this.categoryIcons = List.copyOf(icons);
         this.categoryLabelStarts = List.copyOf(labelStarts);
 
-        // ---------------------------------------------------------- 侧栏面板
-        int contentTop = metrics.padding() + searchBlock;
-        int panelWidth = metrics.padding() * 2 + metrics.scrollbarWidth() + metrics.gap() + gridW;
-        int panelHeight = contentTop + gridH + metrics.gap() + metrics.footerHeight() + metrics.padding();
-
-        int panelX = side == Side.LEFT ? screen.x() - metrics.screenGap() - panelWidth
-                : screen.right() + metrics.screenGap();
-        this.panel = new Rect(panelX, screen.y(), panelWidth, panelHeight);
-
-        int contentX = panelX + metrics.padding();
-        int contentWidth = panelWidth - metrics.padding() * 2;
-        this.searchBar = new Rect(contentX, panel.y() + metrics.padding(), contentWidth, metrics.searchHeight());
-
-        int contentY = panel.y() + contentTop;
-        this.scrollbar = new Rect(contentX, contentY, metrics.scrollbarWidth(), gridH);
-        this.grid = new Rect(contentX + metrics.scrollbarWidth() + metrics.gap(), contentY, gridW, gridH);
-        this.footer = new Rect(grid.x(), panel.y() + contentTop + gridH + metrics.gap(),
-                gridW, metrics.footerHeight());
-
         // ---------------------------------------------------------- 角落按钮
         // 放在面板的**另一侧**，避免面板挪到右边时按钮被压在面板下面
         int buttonX = side == Side.LEFT
                 ? screen.right() + metrics.screenGap()
-                : Math.max(2, screen.x() - metrics.screenGap() - 20);
-        // 界面贴着窗口边缘时，把按钮整块拉回窗口内（20 宽 + 2 边距）
-        buttonX = Math.max(2, Math.min(buttonX, Math.max(2, windowWidth - 22)));
-        this.toggleButton = new Rect(buttonX, screen.y() + 2, 20, 20);
-        this.settingsButton = new Rect(buttonX, screen.y() + 24, 20, 20);
+                : screen.x() - metrics.screenGap() - CORNER_BUTTON;
+        buttonX = clamp(buttonX, WINDOW_MARGIN,
+                Math.max(WINDOW_MARGIN, windowWidth - CORNER_BUTTON - WINDOW_MARGIN));
+        int buttonY = clamp(screen.y() + 2, WINDOW_MARGIN,
+                Math.max(WINDOW_MARGIN, windowHeight - (CORNER_BUTTON * 2 + CORNER_GAP) - WINDOW_MARGIN));
+        this.toggleButton = new Rect(buttonX, buttonY, CORNER_BUTTON, CORNER_BUTTON);
+        this.settingsButton = new Rect(buttonX, buttonY + CORNER_BUTTON + CORNER_GAP,
+                CORNER_BUTTON, CORNER_BUTTON);
 
         // 格子矩形一次算好：渲染循环与命中检测都直接读，不再每格/每次点击 new Rect
         int step = metrics.cell() + metrics.gap();
@@ -156,6 +197,34 @@ public final class PanelLayout {
             }
         }
         this.cells = List.copyOf(cells);
+    }
+
+    /**
+     * 构造一份完整的布局，必要时逐级减少可见行数，直到面板与分类条都能完整落在窗口内且互不重叠。
+     * 供控制器和测试共用，避免"布局策略"在两层各写一份。
+     */
+    public static PanelLayout fitting(Rect screen, Side side, PanelMetrics metrics,
+                                      int windowWidth, int windowHeight, CategoryTabs tabs) {
+        PanelMetrics rows = metrics;
+        PanelLayout built = new PanelLayout(screen, side, rows, windowWidth, windowHeight, tabs);
+        while ((!built.fitsVertically(windowHeight) || !built.categoryBarAvoidsPanel()) && rows.rows() > 1) {
+            rows = rows.withRows(rows.rows() - 1);
+            built = new PanelLayout(screen, side, rows, windowWidth, windowHeight, tabs);
+        }
+        return built;
+    }
+
+    /** 面板按指定侧别摆放时，未经窗口夹取的原始位置是否完整落在窗口内。 */
+    public static boolean fitsOnSide(Rect screen, Side side, PanelMetrics metrics, int windowWidth) {
+        int panelWidth = metrics.padding() * 2 + metrics.scrollbarWidth() + metrics.gap() + metrics.gridWidth();
+        int rawX = side == Side.LEFT
+                ? screen.x() - metrics.screenGap() - panelWidth
+                : screen.right() + metrics.screenGap();
+        return rawX >= WINDOW_MARGIN && rawX + panelWidth <= windowWidth - WINDOW_MARGIN;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(value, max));
     }
 
     public Rect panel() { return panel; }
@@ -172,7 +241,7 @@ public final class PanelLayout {
         return categoryButtons;
     }
 
-    /** 分类按钮里小图标的矩形（16×16）。 */
+    /** 分类按钮里小图标的矩形（窄窗口下会等比缩小）。 */
     public Rect categoryIconRect(int index) {
         return index < 0 || index >= categoryIcons.size() ? null : categoryIcons.get(index);
     }
@@ -263,6 +332,17 @@ public final class PanelLayout {
         Rect first = categoryButtons.get(0);
         Rect last = categoryButtons.get(categoryButtons.size() - 1);
         return new Rect(first.x(), first.y(), last.right() - first.x(), CATEGORY_BUTTON_H);
+    }
+
+    /** 分类条与面板是否没有重叠（极窄/极矮窗口下的布局检查）。 */
+    public boolean categoryBarAvoidsPanel() {
+        return !categoryBar().intersects(panel);
+    }
+
+    /** 角落按钮是否完整落在窗口内。 */
+    public boolean cornerButtonsFit(int windowWidth, int windowHeight) {
+        return toggleButton.x() >= 0 && settingsButton.right() <= windowWidth
+                && toggleButton.y() >= 0 && settingsButton.bottom() <= windowHeight;
     }
 
     /**

@@ -8,13 +8,15 @@ if (project == rootProject) {
 }
 
 // ============ 当前节点上下文 ============
-def mcVersion = sc.current.version                                             // 26.1 / 26.2 / 26.3 / 26.4
+def mcVersion = sc.current.version                                             // 26.1 / 26.2 / 26.3 / 26.4 / 26.4.1
 def loader = sc.current.project.substring(sc.current.project.lastIndexOf('-') + 1) // fabric / neoforge
 def isFabric = loader == 'fabric'
 
-// Minecraft 兼容区间，如 [26.1,26.2)
+// 26.4.1 是 26.4 的补丁版，API 完全一致：元数据按「主.次」写兼容区间，覆盖 26.4 与 26.4.1
 def mcParts = mcVersion.tokenize('.')
-def mcRange = "[${mcVersion},${mcParts[0]}.${mcParts[1].toInteger() + 1})"
+def mcBase = "${mcParts[0]}.${mcParts[1]}"
+def mcRange = "[${mcBase},${mcParts[0]}.${mcParts[1].toInteger() + 1})"
+def is26_4Plus = mcParts[0].toInteger() > 26 || (mcParts[0] == '26' && mcParts[1].toInteger() >= 4)
 
 // 26.x 起 Minecraft 不再混淆：统一使用 Architectury Loom 的 no-remap 变体，
 // 无需映射表、无需重映射（loom.platform 由各节点 gradle.properties 指定）
@@ -78,15 +80,15 @@ dependencies {
 processResources {
     def expandProps = [
         version    : version.toString(),
-        // fabric.mod.json 用 Fabric 的谓词语法（~ 同大版本，官方模板同款写法）
-        mc_compat  : "~${mcVersion}",
+        // fabric.mod.json 用 Fabric 的谓词语法（~26.4 同时匹配 26.4 与 26.4.1）
+        mc_compat  : "~${mcBase}",
         // mods.toml 用 Maven 版本区间
         minecraft  : mcRange,
         neo_version: (findProperty('deps.neoforge') ?: '').toString(),
-        // 26.4 需要 Fabric Loader 0.20.1；26.1–26.3 沿用 0.19.5
-        loader_min : mcVersion == '26.4' ? '0.20.1' : '0.19.5',
-        // NeoForge 26.4 的图标字段为 iconFile，旧版为 logoFile
-        icon_key   : mcVersion == '26.4' ? 'iconFile' : 'logoFile',
+        // 26.4 / 26.4.1 需要 Fabric Loader 0.20.1；26.1–26.3 沿用 0.19.5
+        loader_min : is26_4Plus ? '0.20.1' : '0.19.5',
+        // NeoForge 26.4+ 的图标字段为 iconFile，旧版为 logoFile
+        icon_key   : is26_4Plus ? 'iconFile' : 'logoFile',
     ]
     inputs.properties expandProps
 

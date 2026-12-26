@@ -39,8 +39,10 @@ public final class SettingsPopup<S> {
     private Rect colsMinus = new Rect(0, 0, CONTROL, CONTROL);
     private Rect colsPlus = new Rect(0, 0, CONTROL, CONTROL);
     private int valueX;
-    /** 弹窗几何只在容器界面矩形变化时重算，避免打开期间每帧造 7 个 Rect。 */
+    /** 弹窗几何只在容器界面矩形或窗口尺寸变化时重算，避免打开期间每帧造 7 个 Rect。 */
     private Rect lastScreen;
+    private int lastWindowWidth = -1;
+    private int lastWindowHeight = -1;
 
     public boolean isOpen() {
         return open;
@@ -62,12 +64,14 @@ public final class SettingsPopup<S> {
         return closeButton;
     }
 
-    /** 相对容器界面居中摆放，并算出各控件的矩形。 */
-    public void layout(Rect screen) {
-        if (screen.equals(lastScreen)) return;
+    /** 相对容器界面居中摆放、夹到窗口内，并算出各控件的矩形。 */
+    public void layout(Rect screen, int windowWidth, int windowHeight) {
+        if (screen.equals(lastScreen) && windowWidth == lastWindowWidth && windowHeight == lastWindowHeight) return;
         lastScreen = screen;
-        int x = screen.x() + (screen.width() - WIDTH) / 2;
-        int y = screen.y() + (screen.height() - HEIGHT) / 2;
+        lastWindowWidth = windowWidth;
+        lastWindowHeight = windowHeight;
+        int x = clamp(screen.x() + (screen.width() - WIDTH) / 2, 2, Math.max(2, windowWidth - WIDTH - 2));
+        int y = clamp(screen.y() + (screen.height() - HEIGHT) / 2, 2, Math.max(2, windowHeight - HEIGHT - 2));
         this.bounds = new Rect(x, y, WIDTH, HEIGHT);
         this.closeButton = new Rect(x + WIDTH - PAD - CLOSE, y + 5, CLOSE, CLOSE);
 

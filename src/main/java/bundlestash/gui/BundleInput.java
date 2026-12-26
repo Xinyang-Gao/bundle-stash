@@ -3,25 +3,16 @@ package bundlestash.gui;
 import bundlestash.BetterBundleMod;
 import bundlestash.core.Rect;
 import bundlestash.mixin.accessor.AbstractContainerScreenAccess;
-import com.mojang.blaze3d.platform.InputConstants;
+import bundlestash.platform.McAccess;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
-//? if >=26.4 {
-import net.minecraft.client.gui.components.inventory.SlotWidget;
-//?} else {
-/*// 26.3 及以下没有 SlotWidget，悬停槽位由 accessor 直接返回 Slot
-*///?}
-//? if >=26.3 {
-// 26.3 起 isKeyDown 不再需要窗口参数
-//?} else {
-/*import net.minecraft.client.Minecraft;
-*///?}
 
 /**
  * 容器界面输入事件的统一处理入口。
  * <p>
  * 之所以抽出来：合成书类界面会覆盖 {@code mouseClicked}/{@code mouseDragged}，
  * 父类里的注入对它们不生效，必须由各自的 mixin 转发；共用同一份实现才能保证行为一致。
+ * 与 Minecraft 版本相关的差异全部封装在 {@link McAccess} 中，本类保持零条件分支。
  */
 public final class BundleInput {
 
@@ -35,18 +26,8 @@ public final class BundleInput {
         BundlePanelController controller = BetterBundleMod.instance().controller();
 
         // 弹窗是模态的：空格批量收纳不能绕过它，交给 controller 统一处理
-        //? if >=26.3 {
-        if (!controller.isModal() && InputConstants.isKeyDown(InputConstants.KEY_SPACE)) {
-        //?} else {
-        /*if (!controller.isModal() && InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), InputConstants.KEY_SPACE)) {
-        *///?}
-            // 26.4 起界面里悬停的是 SlotWidget，交互层要的仍是它背后的容器 Slot
-            //? if >=26.4 {
-            SlotWidget hovered = access.bundlestash$hoveredSlot();
-            Slot slot = hovered == null ? null : hovered.slot();
-            //?} else {
-            /*Slot slot = access.bundlestash$hoveredSlot();
-            *///?}
+        if (!controller.isModal() && McAccess.isSpaceDown()) {
+            Slot slot = McAccess.hoveredMenuSlot(access);
             if (slot != null && slot.hasItem() && controller.handleBulkInsert(slot)) {
                 lastDraggedSlot = slot.index;
                 return true;
@@ -62,17 +43,9 @@ public final class BundleInput {
         if (controller.isModal()) return true;
         // 拖滚动条优先于空格批量收纳，且不受空格是否按下影响
         if (controller.mouseDragged(event.x(), event.y())) return true;
-        //? if >=26.3 {
-        if (!InputConstants.isKeyDown(InputConstants.KEY_SPACE)) return false;
-        //?} else {
-        /*if (!InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), InputConstants.KEY_SPACE)) return false;
-        *///?}
-        //? if >=26.4 {
-        SlotWidget hovered = access.bundlestash$hoveredSlot();
-        Slot slot = hovered == null ? null : hovered.slot();
-        //?} else {
-        /*Slot slot = access.bundlestash$hoveredSlot();
-        *///?}
+        if (!McAccess.isSpaceDown()) return false;
+
+        Slot slot = McAccess.hoveredMenuSlot(access);
         if (slot == null || !slot.hasItem() || slot.index == lastDraggedSlot) return false;
 
         lastDraggedSlot = slot.index;

@@ -21,4 +21,9 @@ public record Rect(int x, int y, int width, int height) {
     public Rect expanded(int by) {
         return new Rect(x - by, y - by, width + by * 2, height + by * 2);
     }
+
+    /** 两个矩形是否有公共区域（边界相接不算相交）。 */
+    public boolean intersects(Rect other) {
+        return x < other.right() && right() > other.x && y < other.bottom() && bottom() > other.y;
+    }
 }

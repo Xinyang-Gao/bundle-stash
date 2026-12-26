@@ -6,9 +6,9 @@
 
 A client-side mod that shows the **contents of every bundle in your inventory** in a sidebar
 on container screens (chests, inventory, furnaces, ...), with categories, search, and
-one-click deposit / withdraw. Supports **Fabric / NeoForge × Minecraft 26.1–26.4**.
+one-click deposit / withdraw. Supports **Fabric / NeoForge × Minecraft 26.1–26.4.1**.
 
-> Current version `1.0.4-beta` is a prerelease: jar versions carry the `-beta` suffix,
+> Current version `1.0.5-beta` is a prerelease: jar versions carry the `-beta` suffix,
 > GitHub Releases are marked as prereleases, and Modrinth / CurseForge uploads use the
 > `beta` version type.
 
@@ -38,18 +38,21 @@ install needed (the 26.4 node uses Gradle 9.8.0, which must be launched on JDK 2
 
 The multi-version × multi-loader matrix is driven by **Stonecutter** (source preprocessing /
 version switching) plus **Architectury Loom** (the `loom-no-remap` variant — 26.x is
-unobfuscated, so no remapping is needed), with eight nodes:
+unobfuscated, so no remapping is needed), with ten nodes:
 
-| Loader \ Minecraft | 26.1 | 26.2 | 26.3 | 26.4 |
-| --- | --- | --- | --- | --- |
-| Fabric | `26.1-fabric` | `26.2-fabric` | `26.3-fabric` | `26.4-fabric` |
-| NeoForge | `26.1-neoforge` | `26.2-neoforge` | `26.3-neoforge` | `26.4-neoforge` |
+| Loader \ Minecraft | 26.1 | 26.2 | 26.3 | 26.4 | 26.4.1 |
+| --- | --- | --- | --- | --- | --- |
+| Fabric | `26.1-fabric` | `26.2-fabric` | `26.3-fabric` | `26.4-fabric` | `26.4.1-fabric` |
+| NeoForge | `26.1-neoforge` | `26.2-neoforge` | `26.3-neoforge` | `26.4-neoforge` | `26.4.1-neoforge` |
+
+26.4 and 26.4.1 share the same API, and both declare `~26.4` / `[26.4,26.5)` compatibility,
+so either jar works on both releases.
 
 ```bash
-./gradlew build              # build all eight nodes (Windows: gradlew.bat build)
+./gradlew build              # build all ten nodes (Windows: gradlew.bat build)
 ./gradlew buildAndCollect    # build every node and collect jars into build/libs/<version>/
-./gradlew :26.4-fabric:build             # build a single node
-./gradlew :26.4-neoforge:runClient       # launch the dev client for that node
+./gradlew :26.4.1-fabric:build             # build a single node
+./gradlew :26.4.1-neoforge:runClient       # launch the dev client for that node
 ```
 
 Switch the active node (preprocesses the root `src/` into the target node's state):
@@ -57,7 +60,7 @@ Switch the active node (preprocesses the root `src/` into the target node's stat
 ```bash
 ./gradlew "Set active project to 26.1-neoforge"   # switch to any node
 ./gradlew "Refresh active project"                # re-apply the current node's comment state
-./gradlew "Reset active project"                  # back to the canonical node 26.4-fabric
+./gradlew "Reset active project"                  # back to the canonical node 26.4.1-fabric
 ```
 
 You can also use the IDE's Stonecutter run-configuration dropdown
@@ -81,8 +84,8 @@ from the settings button in the corner of the panel.
 | Package | Responsibility |
 | --- | --- |
 | `bundlestash.core` | Pure logic: data snapshot, layout geometry, categories, search scoring. **Imports no Minecraft types** |
-| `bundlestash.gui` | Rendering and interaction orchestration: controller (layout cache / model freshness), renderer, settings popup, actions, and the single input entry point. Depends only on `core` and the drawing interface |
-| `bundlestash.platform` | Minecraft adapter: bundle snapshot collection, drawing primitives, search field, packet sending |
+| `bundlestash.gui` | Rendering and interaction orchestration: controller (layout cache / model freshness), renderer, settings popup, actions, and the single input entry point. Depends only on `core` and the drawing interface, and contains **no Stonecutter version branches** |
+| `bundlestash.platform` | Minecraft adapter: bundle snapshot collection, drawing primitives, search field, packet sending, and version-dependent queries (current screen, hovered slot, space key) |
 | `bundlestash.mixin` | Injection points and accessors for container screens / keyboard events |
 | `bundlestash.config` | JSON config reading, writing, and sanitizing |
 
@@ -96,7 +99,8 @@ need changes; the geometry and rules in `core` / `gui` can be reused as-is.
   screen lookup at 26.2; space-key detection, mouse button numbering, the IME callback rename
   `textEditing` / `preeditCallback`, and the mutable `BundleContents` API at 26.3;
   single-argument `extractRenderState`, `GuiPipeline.TEXTURED`,
-  `SlotWidget` / `getHoveredSlot()`, and `EditBox#extractRenderState` at 26.4).
+  `SlotWidget` / `getHoveredSlot()`, and `EditBox#extractRenderState` at 26.4;
+  26.4.1 reuses the 26.4 API with no extra branches).
 - **Loader differences** work the same way: `//? if fabric { ... } //? elif neoforge { ... }`.
   The entry class `BetterBundleMod` serves as both Fabric's `ClientModInitializer` and
   NeoForge's `@Mod` entry, with initialization converging on a shared `init(Path)`.

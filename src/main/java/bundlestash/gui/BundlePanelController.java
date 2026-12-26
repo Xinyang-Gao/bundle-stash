@@ -10,15 +10,12 @@ import bundlestash.core.PanelMetrics;
 import bundlestash.core.PanelState;
 import bundlestash.core.Rect;
 import bundlestash.core.Romanizer;
-import bundlestash.mixin.accessor.AbstractRecipeBookScreenAccess;
 import bundlestash.platform.McAccess;
 import bundlestash.platform.McGraphics;
 import bundlestash.platform.SearchField;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
@@ -94,35 +91,24 @@ public final class BundlePanelController {
     // ------------------------------------------------------------ 布局
 
     private PanelLayout layoutFor(Rect screenRect) {
-        int windowWidth = windowWidth();
+        int windowWidth = McAccess.windowWidth();
         int windowHeight = McAccess.windowHeight();
-        PanelMetrics metrics = baseMetrics().withRowsFitting(windowHeight - screenRect.y() - 4);
-        PanelLayout.Side side = preferredSide();
+        PanelMetrics metrics = baseMetrics().withRowsFitting(windowHeight - Math.max(2, screenRect.y()) - 4);
+        PanelLayout.Side preferred = preferredSide();
         PanelLayout.CategoryTabs tabs = categoryTabs();
-        LayoutKey key = new LayoutKey(screenRect, windowWidth, windowHeight, metrics, side, tabs);
+        LayoutKey key = new LayoutKey(screenRect, windowWidth, windowHeight, metrics, preferred, tabs);
         if (key.equals(layoutKey)) return cachedLayout;
 
-        PanelLayout.Side actualSide = side;
-        PanelLayout built = buildLayout(screenRect, actualSide, metrics, windowWidth, windowHeight, tabs);
-        if (!built.fitsHorizontally(windowWidth)) {
-            // 界面靠边时会画到屏幕外，自动换到另一侧
-            actualSide = opposite(side);
-            built = buildLayout(screenRect, actualSide, metrics, windowWidth, windowHeight, tabs);
+        // 界面靠边时先换到另一侧；两侧都放不下时由 PanelLayout 做窗口夹取兜底
+        PanelLayout.Side side = preferred;
+        if (!PanelLayout.fitsOnSide(screenRect, side, metrics, windowWidth)) {
+            PanelLayout.Side other = opposite(side);
+            if (PanelLayout.fitsOnSide(screenRect, other, metrics, windowWidth)) side = other;
         }
-        // withRowsFitting 已经按窗口高度限行数；极端矮窗口下再退几行兜底
-        while (!built.fitsVertically(windowHeight) && metrics.rows() > 1) {
-            metrics = metrics.withRows(metrics.rows() - 1);
-            built = buildLayout(screenRect, actualSide, metrics, windowWidth, windowHeight, tabs);
-        }
+        PanelLayout built = PanelLayout.fitting(screenRect, side, metrics, windowWidth, windowHeight, tabs);
         cachedLayout = built;
         layoutKey = key;
         return built;
-    }
-
-    private static PanelLayout buildLayout(Rect screen, PanelLayout.Side side, PanelMetrics metrics,
-                                           int windowWidth, int windowHeight,
-                                           PanelLayout.CategoryTabs tabs) {
-        return new PanelLayout(screen, side, metrics, windowWidth, windowHeight, tabs);
     }
 
     /**
@@ -173,10 +159,6 @@ public final class BundlePanelController {
                 6, config.searchEnabled ? 16 : 0, 15);
     }
 
-    private static int windowWidth() {
-        return Minecraft.getInstance().getWindow().getGuiScaledWidth();
-    }
-
     // ------------------------------------------------------------ 显示状态
 
     private boolean panelActive() {
@@ -184,13 +166,7 @@ public final class BundlePanelController {
     }
 
     private boolean isRecipeBookOpen() {
-        //? if >=26.2 {
-        Screen screen = Minecraft.getInstance().gui.screen();
-        //?} else {
-        /*Screen screen = Minecraft.getInstance().screen;
-        *///?}
-        return screen instanceof AbstractRecipeBookScreenAccess access
-                && access.bundlestash$recipeBookComponent().isVisible();
+        return McAccess.isRecipeBookOpen();
     }
 
     // ------------------------------------------------------------ 渲染
@@ -221,7 +197,7 @@ public final class BundlePanelController {
 
         // 弹窗画在最上层，面板隐藏时也要能设置
         if (settingsPopup.isOpen()) {
-            settingsPopup.layout(screenRect);
+            settingsPopup.layout(screenRect, McAccess.windowWidth(), McAccess.windowHeight());
             settingsPopup.render(mcGraphics, config, mouseX, mouseY);
         }
     }
@@ -322,7 +298,7 @@ public final class BundlePanelController {
         if (settingsPopup.isOpen()) {
             // 模态期间不该继续往搜索框里打字
             searchField.unfocus();
-            settingsPopup.layout(screenRect);
+            settingsPopup.layout(screenRect, McAccess.windowWidth(), McAccess.windowHeight());
             boolean leftClick = McAccess.isLeftClick(event);
             if (settingsPopup.bounds().contains(mouseX, mouseY)) {
                 if (settingsPopup.closeButton().contains(mouseX, mouseY)) {
@@ -403,11 +379,7 @@ public final class BundlePanelController {
         if (pressed < 0 || pressed >= view.size()) return true;
 
         BundleEntry<ItemStack> entry = view.get(pressed);
-        //? if >=26.2 {
-        boolean preferContainer = !(Minecraft.getInstance().gui.screen() instanceof InventoryScreen);
-        //?} else {
-        /*boolean preferContainer = !(Minecraft.getInstance().screen instanceof InventoryScreen);
-        *///?}
+        boolean preferContainer = !McAccess.isInventoryScreen();
         // 右键与 Shift+左键同为"快速取出到空格子"；右键不再被静默吞掉
         boolean quickTake = event.hasShiftDown() || McAccess.isRightClick(event);
         if (quickTake) {

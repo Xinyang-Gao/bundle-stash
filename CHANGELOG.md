@@ -3,6 +3,72 @@
 本项目的所有重要变更都记录在此文件。
 All notable changes to this project are documented in this file.
 
+## [1.0.5-beta] - 2026-12-26
+
+### English
+
+**Added**
+
+- Minecraft 26.4.1 support on both loaders (`26.4.1-fabric`, `26.4.1-neoforge`), bringing the
+  matrix to ten nodes. NeoForge 26.4.1 uses `26.4.1.5-beta`; Fabric Loader stays at `0.20.1`.
+  Both 26.4 and 26.4.1 jars declare `~26.4` / `[26.4,26.5)` compatibility, so either one runs
+  on both releases. The canonical Stonecutter node is now `26.4.1-fabric`.
+
+**Optimized**
+
+- Moved every version-dependent check (current screen, hovered slot, space key, inventory screen,
+  recipe book visibility) into `bundlestash.platform.McAccess`; `gui` and `core` now contain no
+  Stonecutter branches, matching the documented layering.
+- `PanelLayout` now clamps the panel into the window horizontally and vertically, shrinks the
+  category bar (gaps → icon size → selected label) on narrow windows, moves the category bar
+  above/below the panel on short windows, reduces visible rows until the bar and panel no longer
+  overlap, and clamps corner buttons to the window. `PanelLayout.fitting` centralizes this policy
+  for both the controller and geometry tests.
+- `SettingsPopup` centers relative to the container screen while clamping itself to the window;
+  `BundlePanelController` drops redundant layout builders and intermediate state.
+
+**Changed**
+
+- Version bumped to `1.0.5-beta`; the auto-publish channel stays on beta and now publishes ten
+  jars (including dedicated 26.4.1 Fabric / NeoForge entries).
+- `build.gradle` derives compatibility ranges from the base `major.minor` version so patch
+  releases (26.4.1) inherit the 26.4 metadata rules (`loader_min`, `icon_key`).
+
+**Fixed**
+
+- The 26.4 Stonecutter guards were only half-covered by metadata checks: `loader_min` and
+  `icon_key` were keyed on the exact string `26.4`, which would have produced Fabric Loader
+  `0.19.5` and `logoFile` on 26.4.1 builds. Both now apply to all `>=26.4` nodes.
+
+### 中文
+
+**新增**
+
+- 两个加载器均支持 Minecraft 26.4.1（`26.4.1-fabric`、`26.4.1-neoforge`），矩阵扩展到 10 个节点。
+  26.4.1 的 NeoForge 固定为 `26.4.1.5-beta`，Fabric Loader 仍为 `0.20.1`。
+  26.4 与 26.4.1 的 jar 均声明 `~26.4` / `[26.4,26.5)` 兼容区间，任意一侧都能同时运行于两个版本；
+  Stonecutter 当前/规范节点改为 `26.4.1-fabric`。
+
+**优化**
+
+- 把所有与版本相关的查询（当前界面、悬停槽位、空格键、背包界面、合成书可见性）收敛到
+  `bundlestash.platform.McAccess`，`gui` 与 `core` 不再包含任何 Stonecutter 分支，与文档约定的分层一致。
+- `PanelLayout` 对面板做横纵双向窗口夹取；窄窗口下自动压缩分类条（间距 → 图标 → 选中分类文字），
+  矮窗口下把分类条改放到面板上方/下方并逐级减少可见行数直到互不重叠，角落按钮也夹到窗口内；
+  布局收敛策略统一为 `PanelLayout.fitting`，控制器与几何验证共用。
+- 设置弹窗相对容器界面居中并夹到窗口内；`BundlePanelController` 去掉冗余的布局构造包装与中间状态。
+
+**变更**
+
+- 版本提升为 `1.0.5-beta`；自动发布通道保持 beta 口径，发布 10 个 jar（新增 26.4.1 两个节点）。
+- `build.gradle` 按「主.次」版本推导兼容区间，补丁版本（26.4.1）沿用 26.4 的元数据规则
+  （`loader_min`、`icon_key`）。
+
+**修复**
+
+- 26.4 的部分适配只覆盖了源码分支，元数据仍按字符串 `26.4` 精确匹配：26.4.1 节点会错误拿到
+  Fabric Loader `0.19.5` 与 `logoFile`。现改为所有 `>=26.4` 节点统一应用。
+
 ## [1.0.4-beta] - 2026-12-13
 
 ### English
