@@ -189,7 +189,7 @@ public final class BundlePanelRenderer<S> {
         if (selected != null) {
             graphics.drawItem(graphics.iconOf(selected.iconItemId()), button.x() + 3, button.y() + 2);
             graphics.drawText(graphics.translate(selected.translationKey()),
-                    button.x() + 23, button.y() + (button.height() - 8) / 2, PanelPalette.TEXT, false);
+                    button.x() + 23, button.y() + (button.height() - 8) / 2, PanelPalette.TEXT_LIGHT, true);
         }
         if (hovered) {
             graphics.showTextTooltip(graphics.translate("bundlestash.category_menu"),

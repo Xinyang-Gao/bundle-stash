@@ -119,13 +119,6 @@ public final class BundlePanelController {
         return built;
     }
 
-    private static int categoryIndexOf(ItemCategory category) {
-        for (int i = 0; i < CATEGORIES.size(); i++) {
-            if (CATEGORIES.get(i) == category) return i;
-        }
-        return -1;
-    }
-
     /** 合成书打开时占用界面左侧，把面板让到右边去。 */
     private PanelLayout.Side preferredSide() {
         PanelLayout.Side side = config.side();
@@ -442,17 +435,6 @@ public final class BundlePanelController {
         // 大滚动量一次多行，触控板/高分辨率滚轮不再逐行爬
         int steps = Math.max(1, Math.min(4, (int) Math.abs(scrollDelta)));
         int delta = scrollDelta > 0 ? -steps : steps;
-
-        // 分类按钮上滚轮直接切换分类，省得点开菜单
-        if (layout.categoryButton().contains(mouseX, mouseY)) {
-            int current = categoryIndexOf(state.category());
-            if (current >= 0) {
-                state.setCategory(CATEGORIES.get(Math.floorMod(current + delta, CATEGORIES.size())));
-                viewDirty = true;
-                BetterBundleMod.instance().saveConfig();
-            }
-            return true;
-        }
 
         if (!layout.isInsidePanel(mouseX, mouseY)) return false;
         int rows = rowsOf(view.size(), layout.metrics().columns());

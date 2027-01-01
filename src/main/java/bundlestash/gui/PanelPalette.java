@@ -16,6 +16,8 @@ public final class PanelPalette {
     public static final int BEVEL_DARK = 0xFF555555;
     /** 浅色面板上用深色文字（和原版容器标题一致）。 */
     public static final int TEXT = 0xFF404040;
+    /** 原版按钮上的白色文字（分类按钮与分类菜单项）。 */
+    public static final int TEXT_LIGHT = 0xFFFFFFFF;
     /** 次要文字（占位提示等）。 */
     public static final int TEXT_DIM = 0xFF808080;
     /** 悬停条目时高亮其来源收纳袋的描边色（复用原版金色高亮）。 */

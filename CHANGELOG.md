@@ -3,6 +3,54 @@
 本项目的所有重要变更都记录在此文件。
 All notable changes to this project are documented in this file.
 
+## [1.1.0] - 2027-01-01
+
+### English
+
+First stable release. Version number carries no prerelease suffix; GitHub Releases are no longer
+marked as prereleases and Modrinth / CurseForge uploads use the `release` version type.
+
+**Highlights**
+
+- Supports Fabric and NeoForge across Minecraft 26.1, 26.2, 26.3, 26.4 and 26.4.1 (ten nodes).
+- Fixed the 26.4 / 26.4.1 startup crash caused by scroll mixin targeting `AbstractContainerScreen`.
+- Reworked the sidebar UI: a single dropdown category button inside the panel and a single corner
+  button, vanilla container bevel styling, and layout that avoids the recipe book and creative
+  mode tab bars by switching sides / shrinking columns.
+
+### 中文
+
+首个正式版。版本号不带预发布后缀；GitHub Release 不再标记 prerelease，
+Modrinth / CurseForge 上传使用 `release` 版本类型。
+
+**主要更新**
+
+- 同时支持 Fabric 与 NeoForge × Minecraft 26.1 / 26.2 / 26.3 / 26.4 / 26.4.1（共 10 个节点）。
+- 修复 26.4 / 26.4.1 因滚动 Mixin 注入 `AbstractContainerScreen` 导致的启动崩溃。
+- 重构侧栏 UI：面板内单个分类下拉按钮 + 唯一角落按钮、原版容器斜面底板，
+  并通过换边/缩减列数主动避让配方书与创造模式标签栏。
+
+## [1.0.8-beta] - 2027-01-01
+
+### English
+
+**Changed**
+
+- Removed mouse-wheel category switching on the category button; clicking the button and
+  choosing from the menu is the only way to switch categories now.
+- Category button and menu labels now use vanilla white button text with drop shadow.
+- English translations updated to match the revised Chinese strings (empty hints, tooltips).
+- Version bumped to `1.0.8-beta` with rebuilt jars for all ten nodes.
+
+### 中文
+
+**变更**
+
+- 移除分类按钮上的滚轮切换分类功能，统一通过点击分类按钮在菜单中选择。
+- 分类按钮与分类菜单中的分类名改为原版按钮的白色文字（带阴影）。
+- 英文翻译同步更新为与中文文案一致的措辞（空状态提示、tooltip）。
+- 版本提升为 `1.0.8-beta`，并重新构建全部 10 个节点的 jar。
+
 ## [1.0.7-beta] - 2027-01-01
 
 ### English

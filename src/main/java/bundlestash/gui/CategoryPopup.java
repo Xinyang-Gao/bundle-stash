@@ -77,7 +77,7 @@ public final class CategoryPopup<S> {
             graphics.buttonBackground(row, active);
             graphics.drawItem(graphics.iconOf(category.iconItemId()), row.x() + 2, row.y() + 2);
             graphics.drawText(graphics.translate(category.translationKey()),
-                    row.x() + 22, row.y() + (ROW_H - 8) / 2, PanelPalette.TEXT, false);
+                    row.x() + 22, row.y() + (ROW_H - 8) / 2, PanelPalette.TEXT_LIGHT, true);
         }
     }
 

@@ -2,8 +2,9 @@
 #   https://wiki.fabricmc.net/tutorial:publishing_mods_using_github_actions
 #   https://github.com/Kira-NT/mc-publish
 #
-# 触发：推送 v* 标签（如 v1.0.5-beta）后自动构建全部 10 个节点并以 beta 通道发布。
-# 发布通道：GitHub Release 标记 prerelease，Modrinth / CurseForge 的 version-type 为 beta。
+# 触发：推送 v* 标签（如 v1.1.0）后自动构建全部 10 个节点并以正式版通道发布。
+# 发布通道：GitHub Release 不标记 prerelease，Modrinth / CurseForge 的 version-type 为 release。
+# （发预发布版时改回 github-prerelease: true 与 version-type: beta 即可）
 #
 # 发布结构：
 #   1. GitHub Release 一条，挂上全部 10 个 jar；
@@ -92,7 +93,7 @@ jobs:
           files: 'build/libs/${{ env.VERSION }}+*/!(*-@(sources|javadoc)).jar'
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.1-26.4.1
           version: ${{ env.VERSION }}
-          github-prerelease: true
+          github-prerelease: false
           changelog-file: release-notes.md
 
       # ---------- Modrinth + CurseForge：按 MC 版本 × 加载器各发一条 ----------
@@ -109,7 +110,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.1 (Fabric)
           version: ${{ env.VERSION }}+26.1-fabric
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: fabric
           game-versions: '26.1'
           environment: client
@@ -127,7 +128,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.1 (NeoForge)
           version: ${{ env.VERSION }}+26.1-neoforge
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: neoforge
           game-versions: '26.1'
           environment: client
@@ -145,7 +146,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.2 (Fabric)
           version: ${{ env.VERSION }}+26.2-fabric
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: fabric
           game-versions: '26.2'
           environment: client
@@ -163,7 +164,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.2 (NeoForge)
           version: ${{ env.VERSION }}+26.2-neoforge
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: neoforge
           game-versions: '26.2'
           environment: client
@@ -181,7 +182,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.3 (Fabric)
           version: ${{ env.VERSION }}+26.3-fabric
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: fabric
           game-versions: '26.3'
           environment: client
@@ -199,7 +200,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.3 (NeoForge)
           version: ${{ env.VERSION }}+26.3-neoforge
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: neoforge
           game-versions: '26.3'
           environment: client
@@ -217,7 +218,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.4 (Fabric)
           version: ${{ env.VERSION }}+26.4-fabric
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: fabric
           game-versions: '26.4'
           environment: client
@@ -235,7 +236,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.4 (NeoForge)
           version: ${{ env.VERSION }}+26.4-neoforge
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: neoforge
           game-versions: '26.4'
           environment: client
@@ -253,7 +254,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.4.1 (Fabric)
           version: ${{ env.VERSION }}+26.4.1-fabric
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: fabric
           game-versions: '26.4.1'
           environment: client
@@ -271,7 +272,7 @@ jobs:
           name: Bundle Stash ${{ env.VERSION }} for Minecraft 26.4.1 (NeoForge)
           version: ${{ env.VERSION }}+26.4.1-neoforge
           changelog-file: release-notes.md
-          version-type: beta
+          version-type: release
           loaders: neoforge
           game-versions: '26.4.1'
           environment: client
