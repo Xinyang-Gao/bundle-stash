@@ -96,13 +96,8 @@ public abstract class AbstractContainerScreenMixin {
         }
     }
 
-    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    private void betterBundle$onMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY,
-                                              CallbackInfoReturnable<Boolean> cir) {
-        if (BetterBundleMod.callGuarded("mouse-scrolled", () -> BundleInput.onMouseScrolled(mouseX, mouseY, scrollY))) {
-            cir.setReturnValue(true);
-        }
-    }
+    // 滚动注入见 MouseHandlerMixin：26.4 起 AbstractContainerScreen 不再声明 mouseScrolled，
+    // 改为继承 ContainerEventHandler 的接口默认方法，直接在类上 @Inject 会找不到目标导致启动崩溃。
 
     @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
     private void betterBundle$onMouseDragged(MouseButtonEvent event, double dx, double dy,

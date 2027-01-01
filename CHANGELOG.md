@@ -3,6 +3,35 @@
 本项目的所有重要变更都记录在此文件。
 All notable changes to this project are documented in this file.
 
+## [1.0.6-beta] - 2027-01-01
+
+### English
+
+**Fixed**
+
+- Startup crash on Minecraft 26.4 / 26.4.1: `AbstractContainerScreen` no longer declares
+  `mouseScrolled` (it inherits the `ContainerEventHandler` interface default method), so the
+  `@Inject` in `AbstractContainerScreenMixin` failed to resolve its target. Scroll interception
+  now lives in `MouseHandlerMixin` as a `@Redirect` on the `Screen.mouseScrolled` call, which
+  works uniformly on 26.1–26.4.1.
+
+**Changed**
+
+- Version bumped to `1.0.6-beta` with rebuilt jars for all ten nodes.
+
+### 中文
+
+**修复**
+
+- 修复 Minecraft 26.4 / 26.4.1 启动崩溃：`AbstractContainerScreen` 不再声明 `mouseScrolled`，
+  而是继承 `ContainerEventHandler` 的接口默认方法，原 `AbstractContainerScreenMixin` 中的
+  `@Inject` 找不到目标。滚动拦截改到 `MouseHandlerMixin`，以 `@Redirect` 拦截对
+  `Screen.mouseScrolled` 的调用，26.1–26.4.1 全部通用。
+
+**变更**
+
+- 版本提升为 `1.0.6-beta`，并重新构建全部 10 个节点的 jar。
+
 ## [1.0.5-beta] - 2026-12-26
 
 ### English

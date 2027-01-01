@@ -8,7 +8,7 @@ A client-side mod that shows the **contents of every bundle in your inventory** 
 on container screens (chests, inventory, furnaces, ...), with categories, search, and
 one-click deposit / withdraw. Supports **Fabric / NeoForge × Minecraft 26.1–26.4.1**.
 
-> Current version `1.0.5-beta` is a prerelease: jar versions carry the `-beta` suffix,
+> Current version `1.0.6-beta` is a prerelease: jar versions carry the `-beta` suffix,
 > GitHub Releases are marked as prereleases, and Modrinth / CurseForge uploads use the
 > `beta` version type.
 

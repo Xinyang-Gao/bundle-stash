@@ -8,7 +8,8 @@
     "AbstractRecipeBookScreenMixin",
     "accessor.AbstractContainerScreenAccess",
     "accessor.AbstractRecipeBookScreenAccess",
-    "KeyboardHandlerMixin"
+    "KeyboardHandlerMixin",
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
