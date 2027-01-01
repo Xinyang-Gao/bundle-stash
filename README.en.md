@@ -8,7 +8,7 @@ A client-side mod that shows the **contents of every bundle in your inventory** 
 on container screens (chests, inventory, furnaces, ...), with categories, search, and
 one-click deposit / withdraw. Supports **Fabric / NeoForge × Minecraft 26.1–26.4.1**.
 
-> Current version `1.0.6-beta` is a prerelease: jar versions carry the `-beta` suffix,
+> Current version `1.0.7-beta` is a prerelease: jar versions carry the `-beta` suffix,
 > GitHub Releases are marked as prereleases, and Modrinth / CurseForge uploads use the
 > `beta` version type.
 
@@ -19,10 +19,12 @@ one-click deposit / withdraw. Supports **Fabric / NeoForge × Minecraft 26.1–2
   into a free slot, click the panel to deposit the carried item
 - Space + click / drag over a slot: stash the whole stack
 - Scrolling: the wheel moves multiple rows at once, the scrollbar track is clickable and its thumb
-  draggable; scrolling over the top category bar switches categories
+  draggable; scrolling over the category button switches categories
 - Highlights the source bundle in the inventory when hovering an entry
-- The panel can switch sides (auto-moves out of the way when the recipe book is open), resize its
-  grid, or be hidden entirely
+- Categories collapse into a single dropdown button at the top of the panel; only one corner button
+  remains (left-click to show/hide, right-click or Shift+left-click for settings)
+- The panel switches sides and adapts its column count to avoid vanilla UI (recipe book, creative
+  mode tab bars), and can resize its grid or be hidden entirely
 - All visuals use vanilla textures and colors
 
 Client-only, with no dependency on Fabric API or extra NeoForge libraries.

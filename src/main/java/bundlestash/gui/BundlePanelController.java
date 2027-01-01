@@ -14,10 +14,8 @@ import bundlestash.platform.McAccess;
 import bundlestash.platform.McGraphics;
 import bundlestash.platform.SearchField;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -38,6 +36,7 @@ public final class BundlePanelController {
     private final BundlePanelRenderer<ItemStack> renderer = new BundlePanelRenderer<>(CATEGORIES);
     private final SearchField searchField;
     private final SettingsPopup<ItemStack> settingsPopup = new SettingsPopup<>();
+    private final CategoryPopup<ItemStack> categoryPopup = new CategoryPopup<>();
 
     private final BundleConfig config;
     private BundleModel<ItemStack> model = BundleModel.empty();
@@ -49,21 +48,17 @@ public final class BundlePanelController {
     private boolean fingerprintValid;
     private boolean viewDirty = true;
 
-    /** 布局缓存：只有影响几何的输入变了才重建，避免每帧算翻译、量字宽、造几十个矩形。 */
+    /** 布局缓存：只有影响几何的输入变了才重建，避免每帧造几十个矩形。 */
     private LayoutKey layoutKey;
     private PanelLayout cachedLayout;
-    /** 分类名宽度缓存；字体对象在切换语言/资源包时会被替换，据此自动失效。 */
-    private Font tabsFont;
-    private int tabsSelected = Integer.MIN_VALUE;
-    private int tabsLabelWidth;
     private boolean draggingScrollbar;
 
     /**
      * 决定 {@link PanelLayout} 结果的全部输入。record 的 equals 就是缓存键，
-     * 配置字段通过 {@code baseMetrics()} 进 metrics，合成书状态通过 side 进键，无需手动失效。
+     * 配置字段通过 {@code baseMetrics()} 进 metrics，合成书/创造模式占用区通过 reserved 进键。
      */
     private record LayoutKey(Rect screen, int windowWidth, int windowHeight, PanelMetrics metrics,
-                             PanelLayout.Side side, PanelLayout.CategoryTabs tabs) {
+                             List<Rect> reserved, PanelLayout.Side preferred) {
     }
 
     public BundlePanelController(Romanizer romanizer, BundleConfig config) {
@@ -93,44 +88,35 @@ public final class BundlePanelController {
     private PanelLayout layoutFor(Rect screenRect) {
         int windowWidth = McAccess.windowWidth();
         int windowHeight = McAccess.windowHeight();
+        List<Rect> reserved = McAccess.vanillaReserved(screenRect);
         PanelMetrics metrics = baseMetrics().withRowsFitting(windowHeight - Math.max(2, screenRect.y()) - 4);
         PanelLayout.Side preferred = preferredSide();
-        PanelLayout.CategoryTabs tabs = categoryTabs();
-        LayoutKey key = new LayoutKey(screenRect, windowWidth, windowHeight, metrics, preferred, tabs);
+        LayoutKey key = new LayoutKey(screenRect, windowWidth, windowHeight, metrics, reserved, preferred);
         if (key.equals(layoutKey)) return cachedLayout;
 
-        // 界面靠边时先换到另一侧；两侧都放不下时由 PanelLayout 做窗口夹取兜底
-        PanelLayout.Side side = preferred;
-        if (!PanelLayout.fitsOnSide(screenRect, side, metrics, windowWidth)) {
-            PanelLayout.Side other = opposite(side);
-            if (PanelLayout.fitsOnSide(screenRect, other, metrics, windowWidth)) side = other;
+        // 优先用配置列数放在首选侧；放不下就逐级减少列数，而不是压到配方书/界面上。
+        // 首选侧实在放不下时才退到另一侧，两侧都放不下由 PanelLayout 夹取兜底。
+        PanelLayout.Side side = null;
+        PanelMetrics chosen = null;
+        for (PanelLayout.Side candidate : new PanelLayout.Side[]{preferred, opposite(preferred)}) {
+            for (int cols = metrics.columns(); cols >= 2; cols--) {
+                PanelMetrics m = cols == metrics.columns() ? metrics : metrics.withColumns(cols);
+                if (PanelLayout.fitsOnSide(screenRect, candidate, m, windowWidth, reserved)) {
+                    side = candidate;
+                    chosen = m;
+                    break;
+                }
+            }
+            if (side != null) break;
         }
-        PanelLayout built = PanelLayout.fitting(screenRect, side, metrics, windowWidth, windowHeight, tabs);
+        if (side == null) {
+            side = preferred;
+            chosen = metrics.withColumns(2);
+        }
+        PanelLayout built = PanelLayout.fitting(screenRect, side, chosen, windowWidth, windowHeight, reserved);
         cachedLayout = built;
         layoutKey = key;
         return built;
-    }
-
-    /**
-     * 顶部分类条的参数：分类数量、当前选中下标、以及选中分类名的文字宽度。
-     * 只有选中的按钮会画文字，其余只画小图标，所以只量一个字符串；
-     * 文字宽度要量字体，只能在拿得到 Minecraft 的这一层算，再传给纯几何的 {@link PanelLayout}。
-     */
-    private PanelLayout.CategoryTabs categoryTabs() {
-        Font font = Minecraft.getInstance().font;
-        int selected = categoryIndexOf(state.category());
-        // 翻译解析 + 量字宽只在"选中项或字体"变化时做一次，不再每帧执行。
-        // Minecraft 切换语言/字体时会替换 font 对象，缓存随之失效。
-        if (font != tabsFont || selected != tabsSelected) {
-            tabsFont = font;
-            tabsSelected = selected;
-            tabsLabelWidth = 0;
-            if (selected >= 0 && font != null) {
-                String label = Component.translatable(CATEGORIES.get(selected).translationKey()).getString();
-                tabsLabelWidth = font.width(label);
-            }
-        }
-        return new PanelLayout.CategoryTabs(CATEGORIES.size(), selected, tabsLabelWidth);
     }
 
     private static int categoryIndexOf(ItemCategory category) {
@@ -154,8 +140,8 @@ public final class BundlePanelController {
     }
 
     private PanelMetrics baseMetrics() {
-        // gap 取 1：格子之间留一线，经典槽位贴图才看得出是一个个格子而不是一整块
-        return new PanelMetrics(config.columns, config.rows, config.cellSize, 1, 6, config.screenGap,
+        // 更紧凑的边距/滚动条，尽量给原版界面留出空间；gap=1 保留经典槽位分隔线
+        return new PanelMetrics(config.columns, config.rows, config.cellSize, 1, 4, config.screenGap,
                 6, config.searchEnabled ? 16 : 0, 15);
     }
 
@@ -182,8 +168,7 @@ public final class BundlePanelController {
 
         McGraphics mcGraphics = new McGraphics(graphics);
         if (config.toggleButton) {
-            renderer.drawToggleButton(layout, mcGraphics, mouseX, mouseY, panelActive());
-            renderer.drawSettingsButton(layout, mcGraphics, mouseX, mouseY, settingsPopup.isOpen());
+            renderer.drawCornerButton(layout, mcGraphics, mouseX, mouseY, panelActive() || isModal());
         }
 
         if (panelActive()) {
@@ -195,9 +180,15 @@ public final class BundlePanelController {
         }
         if (isModal()) draggingScrollbar = false;
 
-        // 弹窗画在最上层，面板隐藏时也要能设置
+        int windowWidth = McAccess.windowWidth();
+        int windowHeight = McAccess.windowHeight();
+        if (categoryPopup.isOpen()) {
+            categoryPopup.layout(layout.categoryButton(), windowWidth, windowHeight, CATEGORIES.size());
+            categoryPopup.render(mcGraphics, CATEGORIES, state.category(), mouseX, mouseY);
+        }
+        // 设置弹窗以面板为中心，尽量少盖住原版容器；面板隐藏时以容器界面为中心
         if (settingsPopup.isOpen()) {
-            settingsPopup.layout(screenRect, McAccess.windowWidth(), McAccess.windowHeight());
+            settingsPopup.layout(panelActive() ? layout.panel() : screenRect, windowWidth, windowHeight);
             settingsPopup.render(mcGraphics, config, mouseX, mouseY);
         }
     }
@@ -243,7 +234,8 @@ public final class BundlePanelController {
         if (config.searchEnabled) searchField.applyRect(layout.searchBar());
 
         int hovered = renderer.render(new BundlePanelRenderer.Request<>(
-                layout, view, model, state, mcGraphics, searchField.isFocused(), mouseX, mouseY));
+                layout, view, model, state, mcGraphics, state.category(),
+                searchField.isFocused(), mouseX, mouseY));
 
         // 输入框自己画，顺序可控（画在面板背景之上），不依赖界面的子控件列表
         if (config.searchEnabled) {
@@ -294,11 +286,33 @@ public final class BundlePanelController {
         double mouseX = event.x();
         double mouseY = event.y();
 
+        // 分类下拉菜单按模态处理：选中一行即切换并关闭，点外部关闭
+        if (categoryPopup.isOpen()) {
+            searchField.unfocus();
+            categoryPopup.layout(layout.categoryButton(), McAccess.windowWidth(),
+                    McAccess.windowHeight(), CATEGORIES.size());
+            if (categoryPopup.bounds().contains(mouseX, mouseY)) {
+                if (McAccess.isLeftClick(event)) {
+                    int index = categoryPopup.handleClick(mouseX, mouseY);
+                    if (index >= 0 && index < CATEGORIES.size()) {
+                        state.setCategory(CATEGORIES.get(index));
+                        viewDirty = true;
+                        BetterBundleMod.instance().saveConfig();
+                    }
+                    categoryPopup.close();
+                }
+            } else {
+                categoryPopup.close();
+            }
+            return true;
+        }
+
         // 设置弹窗打开时按模态处理：点内部操作控件，点外部关闭，一律吞掉事件
         if (settingsPopup.isOpen()) {
             // 模态期间不该继续往搜索框里打字
             searchField.unfocus();
-            settingsPopup.layout(screenRect, McAccess.windowWidth(), McAccess.windowHeight());
+            settingsPopup.layout(panelActive() ? layout.panel() : screenRect,
+                    McAccess.windowWidth(), McAccess.windowHeight());
             boolean leftClick = McAccess.isLeftClick(event);
             if (settingsPopup.bounds().contains(mouseX, mouseY)) {
                 if (settingsPopup.closeButton().contains(mouseX, mouseY)) {
@@ -313,19 +327,14 @@ public final class BundlePanelController {
             return true;
         }
 
-        // 角落按钮只响应左键（26.3 起 event.button() 是 SDL 编号，左键 = 1）
-        if (config.toggleButton && layout.toggleButton().contains(mouseX, mouseY)) {
-            if (McAccess.isLeftClick(event)) {
-                state.toggleVisible();
-                BetterBundleMod.instance().saveConfig();
-            }
-            return true;
-        }
-
-        if (config.toggleButton && layout.settingsButton().contains(mouseX, mouseY)) {
-            if (McAccess.isLeftClick(event)) {
+        // 唯一角落按钮：左键显隐侧栏，右键或 Shift+左键打开设置
+        if (config.toggleButton && layout.cornerButton().contains(mouseX, mouseY)) {
+            if (McAccess.isRightClick(event) || (McAccess.isLeftClick(event) && event.hasShiftDown())) {
                 searchField.unfocus();
                 settingsPopup.open();
+            } else if (McAccess.isLeftClick(event)) {
+                state.toggleVisible();
+                BetterBundleMod.instance().saveConfig();
             }
             return true;
         }
@@ -338,15 +347,11 @@ public final class BundlePanelController {
             return true;
         }
 
-        int categoryIndex = layout.categoryIndexAt(mouseX, mouseY);
-        if (categoryIndex >= 0) {
-            // 分类按钮同样只认左键
+        if (layout.categoryButton().contains(mouseX, mouseY)) {
             if (McAccess.isLeftClick(event)) {
-                state.setCategory(CATEGORIES.get(categoryIndex));
-                viewDirty = true;
-                BetterBundleMod.instance().saveConfig();
+                searchField.unfocus();
+                categoryPopup.open();
             }
-            searchField.unfocus();
             return true;
         }
 
@@ -402,9 +407,9 @@ public final class BundlePanelController {
         return layout != null && panelActive() && layout.panel().contains(event.x(), event.y());
     }
 
-    /** 设置弹窗是否按模态拦截输入；{@link BundleInput} 用它保证各类事件表现一致。 */
+    /** 弹窗是否按模态拦截输入；{@link BundleInput} 用它保证各类事件表现一致。 */
     public boolean isModal() {
-        return settingsPopup.isOpen();
+        return settingsPopup.isOpen() || categoryPopup.isOpen();
     }
 
     /** 滚动条拖拽；返回 true 表示这次拖拽已被侧栏消费。 */
@@ -416,24 +421,30 @@ public final class BundlePanelController {
     }
 
     /**
-     * Esc 键：设置弹窗打开时先关弹窗，避免这一下直接关掉容器界面。
+     * Esc 键：弹窗打开时先关弹窗，避免这一下直接关掉容器界面。
      *
      * @return 是否已消费这次按键
      */
     public boolean onEscape() {
-        if (!settingsPopup.isOpen()) return false;
-        settingsPopup.close();
-        return true;
+        if (categoryPopup.isOpen()) {
+            categoryPopup.close();
+            return true;
+        }
+        if (settingsPopup.isOpen()) {
+            settingsPopup.close();
+            return true;
+        }
+        return false;
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
-        if (layout == null || !panelActive() || scrollDelta == 0) return false;
+        if (layout == null || !panelActive() || scrollDelta == 0 || isModal()) return false;
         // 大滚动量一次多行，触控板/高分辨率滚轮不再逐行爬
         int steps = Math.max(1, Math.min(4, (int) Math.abs(scrollDelta)));
         int delta = scrollDelta > 0 ? -steps : steps;
 
-        // 分类条上滚轮直接切换分类，省得把鼠标移回按钮
-        if (layout.categoryBar().contains(mouseX, mouseY)) {
+        // 分类按钮上滚轮直接切换分类，省得点开菜单
+        if (layout.categoryButton().contains(mouseX, mouseY)) {
             int current = categoryIndexOf(state.category());
             if (current >= 0) {
                 state.setCategory(CATEGORIES.get(Math.floorMod(current + delta, CATEGORIES.size())));

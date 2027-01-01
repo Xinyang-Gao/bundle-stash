@@ -42,6 +42,7 @@ public final class McGraphics implements PanelGraphics<ItemStack> {
 
     @Override
     public void fill(Rect rect, int argb) {
+        if (rect.width() <= 0 || rect.height() <= 0) return;
         graphics.fill(rect.x(), rect.y(), rect.right(), rect.bottom(), argb);
     }
 

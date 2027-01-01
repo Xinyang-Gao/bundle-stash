@@ -64,6 +64,7 @@ public final class BundlePanelRenderer<S> {
             BundleModel<S> model,
             PanelState state,
             PanelGraphics<S> graphics,
+            ItemCategory selectedCategory,
             boolean searchFocused,
             double mouseX,
             double mouseY
@@ -83,8 +84,8 @@ public final class BundlePanelRenderer<S> {
 
         graphics.containerBackground(layout.panel());
 
+        drawCategoryButton(request);
         drawSearchField(request);
-        drawCategoryButtons(request);
         drawScrollbar(request);
 
         int columns = layout.metrics().columns();
@@ -135,34 +136,16 @@ public final class BundlePanelRenderer<S> {
                 grid.y() + grid.height() / 2 - 4, PanelPalette.TEXT_DIM);
     }
 
-    /** 界面角落的开关按钮：面板隐藏时也显示，方便随时呼出。 */
-    public void drawToggleButton(PanelLayout layout, PanelGraphics<S> graphics,
-                                 double mouseX, double mouseY, boolean panelVisible) {
-        Rect button = layout.toggleButton();
-        boolean hovered = button.contains(mouseX, mouseY);
-        graphics.buttonBackground(button, hovered);
-        graphics.drawItem(graphics.iconOf("minecraft:bundle"),
-                button.x() + (button.width() - 16) / 2, button.y() + (button.height() - 16) / 2);
-        if (panelVisible) {
-            // 面板已展开：在按钮下沿（3px 边框区内、图标之下）画一道强调线
-            graphics.fill(new Rect(button.x() + 4, button.bottom() - 2, button.width() - 8, 2),
-                    PanelPalette.ACCENT);
-        }
-        if (hovered) {
-            graphics.showTextTooltip(graphics.translate("bundlestash.toggle"), (int) mouseX, (int) mouseY);
-        }
-    }
-
-    /** 界面角落的设置按钮：面板隐藏时也显示，点开可改网格行数/列数。 */
-    public void drawSettingsButton(PanelLayout layout, PanelGraphics<S> graphics,
-                                   double mouseX, double mouseY, boolean active) {
-        Rect button = layout.settingsButton();
+    /** 唯一的角落按钮：左键显隐侧栏，右键/Shift+左键打开设置；面板隐藏时也显示，方便随时呼出。 */
+    public void drawCornerButton(PanelLayout layout, PanelGraphics<S> graphics,
+                                 double mouseX, double mouseY, boolean active) {
+        Rect button = layout.cornerButton();
         boolean hovered = button.contains(mouseX, mouseY);
         graphics.buttonBackground(button, hovered || active);
-        graphics.drawItem(graphics.iconOf("minecraft:comparator"),
+        graphics.drawItem(graphics.iconOf("minecraft:bundle"),
                 button.x() + (button.width() - 16) / 2, button.y() + (button.height() - 16) / 2);
         if (hovered) {
-            graphics.showTextTooltip(graphics.translate("bundlestash.settings"), (int) mouseX, (int) mouseY);
+            graphics.showTextTooltip(graphics.translate("bundlestash.corner_button"), (int) mouseX, (int) mouseY);
         }
     }
 
@@ -194,38 +177,23 @@ public final class BundlePanelRenderer<S> {
         }
     }
 
-    private void drawCategoryButtons(Request<S> request) {
+    /** 面板内的下拉式分类入口：一个原生按钮显示当前分类的图标与名称，不再外置一排图标按钮。 */
+    private void drawCategoryButton(Request<S> request) {
         PanelLayout layout = request.layout();
         PanelGraphics<S> graphics = request.graphics();
-        PanelState state = request.state();
-        double mouseX = request.mouseX();
-        double mouseY = request.mouseY();
+        ItemCategory selected = request.selectedCategory();
+        Rect button = layout.categoryButton();
+        boolean hovered = button.contains(request.mouseX(), request.mouseY());
 
-        List<Rect> buttons = layout.categoryButtons();
-        for (int i = 0; i < buttons.size() && i < categories.size(); i++) {
-            Rect button = buttons.get(i);
-            ItemCategory category = categories.get(i);
-            boolean selected = state.category() == category;
-            boolean hovered = button.contains(mouseX, mouseY);
-
-            // 分类按钮是"按钮"不是"格子"：用九宫格按钮底，选中/悬停换高亮版
-            graphics.buttonBackground(button, selected || hovered);
-
-            // 小图标靠左摆放，选中的按钮在图标右侧展开分类名
-            Rect icon = layout.categoryIconRect(i);
-            if (icon != null) {
-                graphics.drawItem(graphics.iconOf(category.iconItemId()), icon.x(), icon.y());
-            }
-            if (selected) {
-                String label = graphics.translate(category.translationKey());
-                graphics.drawText(label, layout.categoryLabelStart(i),
-                        button.y() + (button.height() - 8) / 2, PanelPalette.TEXT, false);
-            }
-
-            // 悬浮时分类名走原版 tooltip
-            if (hovered) {
-                graphics.showTextTooltip(graphics.translate(category.translationKey()), (int) mouseX, (int) mouseY);
-            }
+        graphics.buttonBackground(button, hovered);
+        if (selected != null) {
+            graphics.drawItem(graphics.iconOf(selected.iconItemId()), button.x() + 3, button.y() + 2);
+            graphics.drawText(graphics.translate(selected.translationKey()),
+                    button.x() + 23, button.y() + (button.height() - 8) / 2, PanelPalette.TEXT, false);
+        }
+        if (hovered) {
+            graphics.showTextTooltip(graphics.translate("bundlestash.category_menu"),
+                    (int) request.mouseX(), (int) request.mouseY());
         }
     }
 

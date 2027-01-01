@@ -40,6 +40,11 @@ public record PanelMetrics(
                 searchHeight, footerHeight);
     }
 
+    public PanelMetrics withColumns(int newColumns) {
+        return new PanelMetrics(newColumns, rows, cell, gap, padding, screenGap, scrollbarWidth,
+                searchHeight, footerHeight);
+    }
+
     /** 面板竖向可用空间不足时，自动减少可见行数。 */
     public PanelMetrics withRowsFitting(int availableHeight) {
         int searchBlock = searchHeight > 0 ? searchHeight + gap : 0;

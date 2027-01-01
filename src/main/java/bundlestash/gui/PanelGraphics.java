@@ -38,9 +38,20 @@ public interface PanelGraphics<S> {
     /** 取多语言文本。 */
     String translate(String key);
 
-    /** 原版容器式底板：浅灰底 + 1px 深色描边，面板与设置弹窗共用。 */
+    /**
+     * 原版容器式底板：{@code #C6C6C6} 底 + 1px 黑描边 + 2px 左上高光/右下阴影斜面，
+     * 与 {@code container/inventory.png} 的像素一致；面板与弹窗共用。
+     */
     default void containerBackground(Rect rect) {
+        if (rect.width() <= 2 || rect.height() <= 2) {
+            fill(rect, PanelPalette.PANEL_BG);
+            return;
+        }
         fill(rect, PanelPalette.PANEL_BG);
+        fill(new Rect(rect.x() + 1, rect.y() + 1, rect.width() - 2, 2), PanelPalette.BEVEL_LIGHT);
+        fill(new Rect(rect.x() + 1, rect.y() + 1, 2, rect.height() - 2), PanelPalette.BEVEL_LIGHT);
+        fill(new Rect(rect.x() + 1, rect.bottom() - 3, rect.width() - 2, 2), PanelPalette.BEVEL_DARK);
+        fill(new Rect(rect.right() - 3, rect.y() + 1, 2, rect.height() - 2), PanelPalette.BEVEL_DARK);
         fill(new Rect(rect.x(), rect.y(), rect.width(), 1), PanelPalette.BORDER);
         fill(new Rect(rect.x(), rect.bottom() - 1, rect.width(), 1), PanelPalette.BORDER);
         fill(new Rect(rect.x(), rect.y(), 1, rect.height()), PanelPalette.BORDER);

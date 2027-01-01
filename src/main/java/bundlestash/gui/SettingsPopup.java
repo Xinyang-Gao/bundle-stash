@@ -64,14 +64,14 @@ public final class SettingsPopup<S> {
         return closeButton;
     }
 
-    /** 相对容器界面居中摆放、夹到窗口内，并算出各控件的矩形。 */
-    public void layout(Rect screen, int windowWidth, int windowHeight) {
-        if (screen.equals(lastScreen) && windowWidth == lastWindowWidth && windowHeight == lastWindowHeight) return;
-        lastScreen = screen;
+    /** 相对锚点（侧栏面板）居中摆放、夹到窗口内，并算出各控件的矩形。 */
+    public void layout(Rect anchor, int windowWidth, int windowHeight) {
+        if (anchor.equals(lastScreen) && windowWidth == lastWindowWidth && windowHeight == lastWindowHeight) return;
+        lastScreen = anchor;
         lastWindowWidth = windowWidth;
         lastWindowHeight = windowHeight;
-        int x = clamp(screen.x() + (screen.width() - WIDTH) / 2, 2, Math.max(2, windowWidth - WIDTH - 2));
-        int y = clamp(screen.y() + (screen.height() - HEIGHT) / 2, 2, Math.max(2, windowHeight - HEIGHT - 2));
+        int x = clamp(anchor.x() + (anchor.width() - WIDTH) / 2, 2, Math.max(2, windowWidth - WIDTH - 2));
+        int y = clamp(anchor.y() + (anchor.height() - HEIGHT) / 2, 2, Math.max(2, windowHeight - HEIGHT - 2));
         this.bounds = new Rect(x, y, WIDTH, HEIGHT);
         this.closeButton = new Rect(x + WIDTH - PAD - CLOSE, y + 5, CLOSE, CLOSE);
 
@@ -147,10 +147,8 @@ public final class SettingsPopup<S> {
                              double mouseX, double mouseY) {
         boolean hovered = rect.contains(mouseX, mouseY);
         graphics.buttonBackground(rect, hovered);
-        // 按钮底是 #B1B1B1 的中灰：常态用深色字保证可读，悬停换强调色给出反馈
-        int color = hovered ? PanelPalette.ACCENT : PanelPalette.TEXT;
         graphics.centeredText(glyph, rect.x() + rect.width() / 2,
-                rect.y() + (rect.height() - 8) / 2, color);
+                rect.y() + (rect.height() - 8) / 2, PanelPalette.TEXT);
     }
 
     private static int clamp(int value, int min, int max) {

@@ -5,11 +5,13 @@ import bundlestash.core.BundleGroup;
 import bundlestash.core.BundleModel;
 import bundlestash.core.BundleWeights;
 import bundlestash.core.ItemTraits;
+import bundlestash.core.Rect;
 import bundlestash.mixin.accessor.AbstractContainerScreenAccess;
 import bundlestash.mixin.accessor.AbstractRecipeBookScreenAccess;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 //? if >=26.4 {
@@ -122,6 +124,35 @@ public final class McAccess {
     public static boolean isRecipeBookOpen() {
         return currentScreen() instanceof AbstractRecipeBookScreenAccess access
                 && access.bundlestash$recipeBookComponent().isVisible();
+    }
+
+    /** 当前是否为创造模式物品栏界面（上下各有一条 32px 高的原版标签栏）。 */
+    public static boolean isCreativeScreen() {
+        return currentScreen() instanceof CreativeModeInventoryScreen;
+    }
+
+    /**
+     * 原版界面占用、侧栏必须主动避让的区域：
+     * <ul>
+     *   <li>打开的合成书本体 + 右侧伸出的分类标签按钮</li>
+     *   <li>创造模式物品栏顶部/底部的 {@code TabNavigationBar}（各 32px 高）</li>
+     * </ul>
+     */
+    public static List<Rect> vanillaReserved(Rect screen) {
+        List<Rect> reserved = new ArrayList<>();
+        if (isRecipeBookOpen()) {
+            // 与原版 RecipeBookComponent.init / AbstractRecipeBookScreen.updateScreenPositions 一致：
+            // 宽度 < 379 时配方书叠在界面上，否则左移 86 与界面并排；右侧标签按钮再伸出约 30px
+            int xOffset = windowWidth() < 379 ? 0 : 86;
+            int bookX = (windowWidth() - 147) / 2 - xOffset;
+            int bookY = (windowHeight() - 166) / 2;
+            reserved.add(new Rect(bookX, bookY, 147 + 30, 166));
+        }
+        if (isCreativeScreen()) {
+            reserved.add(new Rect(screen.x(), screen.y() - 28, screen.width(), 32));
+            reserved.add(new Rect(screen.x(), screen.bottom() - 4, screen.width(), 32));
+        }
+        return reserved;
     }
 
     // ------------------------------------------------------------ 收纳袋识别

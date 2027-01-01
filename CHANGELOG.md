@@ -3,6 +3,41 @@
 本项目的所有重要变更都记录在此文件。
 All notable changes to this project are documented in this file.
 
+## [1.0.7-beta] - 2027-01-01
+
+### English
+
+**Optimized**
+
+- Consolidated the UI controls: the eight external category buttons are replaced by a single
+  dropdown button in the panel header (`CategoryPopup`), and the two corner buttons are merged
+  into one (left-click show/hide, right-click or Shift+left-click settings).
+- The panel now matches vanilla container styling (`#C6C6C6` fill, 1px black border, 2px white /
+  `#555555` bevel), drops the custom blue accent line, and removes all UI floating outside the
+  panel except the single corner button.
+- `PanelLayout` takes vanilla-occupied rectangles (recipe book, creative mode top/bottom tab bars)
+  and picks a side + column count that avoids them instead of overlapping vanilla widgets; the
+  corner button also picks a free slot around the screen. Settings popup is anchored on the panel.
+
+**Changed**
+
+- Version bumped to `1.0.7-beta` with rebuilt jars for all ten nodes.
+
+### 中文
+
+**优化**
+
+- 合并精简按钮：外置的 8 个分类按钮收敛为面板顶部的单个下拉按钮（`CategoryPopup`），
+  两个角落按钮合并为一个（左键显隐侧栏、右键或 Shift+左键打开设置）。
+- 面板底板改为与原版 `container/inventory.png` 一致的配色与斜面（1px 黑边 + 2px 白色/深灰斜面），
+  移除自定义蓝色强调线；除唯一角落按钮外不再有任何悬浮在容器界面外的 UI。
+- `PanelLayout` 接收原版占用区（配方书、创造模式上下标签栏），自动选择不重叠的一侧并按需
+  缩减列数，角落按钮也在空闲位置中挑选；设置弹窗改为以面板为中心。
+
+**变更**
+
+- 版本提升为 `1.0.7-beta`，并重新构建全部 10 个节点的 jar。
+
 ## [1.0.6-beta] - 2027-01-01
 
 ### English
